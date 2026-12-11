@@ -36,15 +36,21 @@ jobs:
           cp androidApp/build/outputs/apk/release/*.apk dist/ScreenRecorderLive.apk
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: ScreenRecorderLive-android
           path: dist/*.apk
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Releases are also the download page, and they don't use the artifact storage quota.
+      - name: Publish APK in a release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/ScreenRecorderLive.apk
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('Build {0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          files: dist/*.apk
 
   desktop:
     name: Desktop (${{ matrix.os }})
@@ -71,6 +77,7 @@ jobs:
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS --stacktrace
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: ScreenRecorderLive-${{ runner.os }}
           path: |
@@ -78,10 +85,14 @@ jobs:
             desktopApp/build/compose/binaries/main/dmg/*.dmg
             desktopApp/build/compose/binaries/main/deb/*.deb
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish installer in the release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('Build {0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           files: |
             desktopApp/build/compose/binaries/main/msi/*.msi
             desktopApp/build/compose/binaries/main/dmg/*.dmg

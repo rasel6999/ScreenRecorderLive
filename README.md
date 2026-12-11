@@ -49,11 +49,11 @@ desktopApp/   Windows / macOS / Linux: FFmpeg capture and streaming
 
 ## Build
 
-GitHub Actions builds everything on every push (see the **Actions** tab):
-- `ScreenRecorderLive-android` artifact: the APK (release build is signed with the debug key so it installs directly)
-- `ScreenRecorderLive-Windows / macOS / Linux` artifacts: `.msi`, `.dmg`, `.deb` installers
+GitHub Actions builds everything on every push to `main` and publishes the files on the **Releases** page as "Build N":
+- `ScreenRecorderLive.apk`: install this on the phone or TV (signed with the debug key so it installs directly)
+- `.msi`, `.dmg`, `.deb`: desktop installers for Windows, macOS and Linux
 
-Push a tag like `v1.0.0` to attach these files to a GitHub Release.
+Push a tag like `v1.0.0` to make a normal (non-test) release.
 
 Local build:
 
