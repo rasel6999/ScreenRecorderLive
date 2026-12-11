@@ -1,0 +1,708 @@
+package com.macwap.screenrecorder.service
+
+import android.Manifest
+import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.graphics.Color
+import android.graphics.Paint
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
+import androidx.lifecycle.LifecycleService
+import com.macwap.screenrecorder.MainActivity
+import com.macwap.screenrecorder.R
+import com.macwap.screenrecorder.data.SettingsRepository
+import com.macwap.screenrecorder.model.AudioMode
+import com.macwap.screenrecorder.model.LiveStatus
+import com.macwap.screenrecorder.model.RecorderSettings
+import com.macwap.screenrecorder.model.SessionMode
+import com.macwap.screenrecorder.model.SessionStatus
+import com.macwap.screenrecorder.model.VideoOrientation
+import com.macwap.screenrecorder.overlay.CountdownOverlay
+import com.macwap.screenrecorder.overlay.FacecamWindow
+import com.macwap.screenrecorder.overlay.FloatingControls
+import com.macwap.screenrecorder.platform.AndroidKeyValueStore
+import com.macwap.screenrecorder.ui.formatElapsed
+import com.pedro.common.ConnectChecker
+import com.pedro.encoder.input.gl.render.filters.`object`.TextFilterRender
+import com.pedro.encoder.input.sources.audio.AudioSource
+import com.pedro.encoder.input.sources.audio.InternalAudioSource
+import com.pedro.encoder.input.sources.audio.MicrophoneSource
+import com.pedro.encoder.input.sources.audio.MixAudioSource
+import com.pedro.encoder.input.sources.audio.NoAudioSource
+import com.pedro.encoder.input.sources.audio.SilenceAudioSource
+import com.pedro.encoder.input.sources.video.ScreenSource
+import com.pedro.encoder.utils.gl.TranslateTo
+import com.pedro.library.base.recording.RecordController
+import com.pedro.library.generic.GenericStream
+import com.pedro.library.util.BitrateAdapter
+import java.io.File
+
+/**
+ * Foreground service that owns the MediaProjection and the RootEncoder [GenericStream].
+ * It records to MP4, streams over RTMP/RTMPS/SRT, or does both at once.
+ */
+class RecorderService : LifecycleService(), ConnectChecker {
+
+  companion object {
+    private const val TAG = "RecorderService"
+    const val ACTION_START = "com.macwap.screenrecorder.action.START"
+    const val ACTION_STOP = "com.macwap.screenrecorder.action.STOP"
+    const val ACTION_PAUSE = "com.macwap.screenrecorder.action.PAUSE"
+    const val ACTION_RESUME = "com.macwap.screenrecorder.action.RESUME"
+    const val ACTION_TOGGLE_FACECAM = "com.macwap.screenrecorder.action.TOGGLE_FACECAM"
+    private const val EXTRA_RESULT_CODE = "result_code"
+    private const val EXTRA_RESULT_DATA = "result_data"
+    private const val EXTRA_MODE = "mode"
+    private const val CHANNEL_ID = "recorder"
+    private const val SAVED_CHANNEL_ID = "saved"
+    private const val NOTIFICATION_ID = 7001
+    private const val SAVED_NOTIFICATION_ID = 7002
+    private const val SAMPLE_RATE = 44100
+    private const val AUDIO_BITRATE = 128_000
+
+    @Volatile
+    var isRunning = false
+      private set
+
+    fun startIntent(context: Context, resultCode: Int, data: Intent, mode: SessionMode): Intent =
+      Intent(context, RecorderService::class.java)
+        .setAction(ACTION_START)
+        .putExtra(EXTRA_RESULT_CODE, resultCode)
+        .putExtra(EXTRA_RESULT_DATA, data)
+        .putExtra(EXTRA_MODE, mode.name)
+
+    fun send(context: Context, action: String) {
+      if (!isRunning) {
+        if (action == ACTION_STOP) RecorderBus.reset()
+        return
+      }
+      context.startService(Intent(context, RecorderService::class.java).setAction(action))
+    }
+  }
+
+  private val main = Handler(Looper.getMainLooper())
+  private var settings = RecorderSettings()
+  private var mode = SessionMode.RECORD
+  private var projection: MediaProjection? = null
+  private var stream: GenericStream? = null
+  private var bitrateAdapter: BitrateAdapter? = null
+  private var recordFile: File? = null
+  private var bubble: FloatingControls? = null
+  private var facecam: FacecamWindow? = null
+  private var countdownOverlay: CountdownOverlay? = null
+  private var countdownRunnable: Runnable? = null
+  private var cameraAllowed = false
+  private var stopping = false
+
+  private var startedAt = 0L
+  private var pausedAt = 0L
+  private var pausedTotal = 0L
+  private var lastNotifiedSecond = -1L
+
+  private val ticker = object : Runnable {
+    override fun run() {
+      tick()
+      main.postDelayed(this, 500)
+    }
+  }
+
+  private val projectionCallback = object : MediaProjection.Callback() {
+    override fun onStop() {
+      main.post {
+        if (!stopping && stream != null) {
+          RecorderBus.message("Screen capture was stopped")
+          stopSession()
+        }
+      }
+    }
+  }
+
+  override fun onCreate() {
+    super.onCreate()
+    isRunning = true
+    createChannels()
+  }
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    super.onStartCommand(intent, flags, startId)
+    when (intent?.action) {
+      ACTION_START -> handleStart(intent)
+      ACTION_STOP -> stopSession()
+      ACTION_PAUSE -> pause()
+      ACTION_RESUME -> resume()
+      ACTION_TOGGLE_FACECAM -> toggleFacecam()
+      else -> if (stream == null) stopSelf()
+    }
+    return START_NOT_STICKY
+  }
+
+  override fun onDestroy() {
+    main.removeCallbacksAndMessages(null)
+    removeOverlays()
+    stream?.let { s ->
+      runCatching { if (s.isStreaming) s.stopStream() }
+      runCatching { if (s.isRecording) s.stopRecord() }
+      runCatching { s.release() }
+    }
+    stream = null
+    runCatching { projection?.stop() }
+    projection = null
+    isRunning = false
+    RecorderBus.reset()
+    super.onDestroy()
+  }
+
+  // region start
+
+  private fun handleStart(intent: Intent) {
+    if (stream != null) {
+      RecorderBus.message("A recording is already running")
+      return
+    }
+    settings = SettingsRepository(AndroidKeyValueStore(this)).current
+    mode = runCatching { SessionMode.valueOf(intent.getStringExtra(EXTRA_MODE) ?: "") }.getOrDefault(SessionMode.RECORD)
+    val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
+    val data = IntentCompat.getParcelableExtra(intent, EXTRA_RESULT_DATA, Intent::class.java)
+
+    if (settings.audioMode != AudioMode.NONE && !granted(Manifest.permission.RECORD_AUDIO)) {
+      settings = settings.copy(audioMode = AudioMode.NONE)
+      RecorderBus.message("Microphone permission is off, so this video has no sound")
+    }
+    val overlaysAllowed = Settings.canDrawOverlays(this)
+    val wantCamera = settings.facecam && overlaysAllowed && granted(Manifest.permission.CAMERA)
+
+    if (!goForeground(wantCamera)) {
+      fail("Android did not allow the recorder to start")
+      return
+    }
+    if (resultCode != Activity.RESULT_OK || data == null) {
+      fail("Screen capture permission was not given")
+      return
+    }
+    val mpm = getSystemService(MediaProjectionManager::class.java)
+    val mp = runCatching { mpm.getMediaProjection(resultCode, data) }.getOrNull()
+    if (mp == null) {
+      fail("Could not start screen capture")
+      return
+    }
+    projection = mp
+    RecorderBus.update {
+      it.copy(
+        status = SessionStatus.STARTING,
+        mode = mode,
+        isRecording = false,
+        liveStatus = LiveStatus.OFF,
+        livePlatform = if (mode == SessionMode.RECORD) null else settings.livePlatform,
+        elapsedMs = 0,
+        bitrateKbps = 0,
+      )
+    }
+
+    val s = createStream(mp)
+    if (s == null) {
+      fail("This phone's encoder can't use these settings. Try a lower resolution or frame rate.")
+      return
+    }
+    stream = s
+
+    if (overlaysAllowed) {
+      if (settings.floatingControls) showBubble()
+      if (cameraAllowed) showFacecam()
+    }
+    if (settings.countdownSec > 0) runCountdown(settings.countdownSec) else begin()
+  }
+
+  private fun goForeground(wantCamera: Boolean): Boolean {
+    var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+    if (settings.audioMode != AudioMode.NONE) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+    val withCamera = if (wantCamera) types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else types
+    val notification = buildNotification("Starting…")
+    try {
+      ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, withCamera)
+      cameraAllowed = wantCamera
+      return true
+    } catch (e: Exception) {
+      Log.w(TAG, "startForeground with camera failed", e)
+    }
+    return try {
+      ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, types)
+      cameraAllowed = false
+      true
+    } catch (e: Exception) {
+      Log.e(TAG, "startForeground failed", e)
+      false
+    }
+  }
+
+  private fun createStream(mp: MediaProjection): GenericStream? {
+    val needsAudioTrack = mode != SessionMode.RECORD
+    val audio: AudioSource = when (settings.audioMode) {
+      AudioMode.NONE -> if (needsAudioTrack) SilenceAudioSource() else NoAudioSource()
+      AudioMode.MIC -> MicrophoneSource()
+      AudioMode.INTERNAL -> InternalAudioSource(mp)
+      AudioMode.MIX -> MixAudioSource(mp)
+    }
+    val s = GenericStream(applicationContext, this, ScreenSource(applicationContext, mp, projectionCallback), audio)
+    // MediaProjection only sends frames when the screen changes; force a steady frame rate.
+    s.getGlInterface().setForceRender(true, settings.fps)
+    val rotation = if (settings.orientation == VideoOrientation.PORTRAIT) 90 else 0
+    for ((w, h) in VideoSize.candidates(this, settings)) {
+      val videoOk = runCatching {
+        s.prepareVideo(w, h, settings.videoBitrate(), settings.fps, 2, rotation)
+      }.getOrElse { Log.w(TAG, "prepareVideo $w x $h failed", it); false }
+      if (!videoOk) continue
+      val audioOk = runCatching {
+        s.prepareAudio(SAMPLE_RATE, true, AUDIO_BITRATE, echoCanceler = settings.audioMode == AudioMode.MIC, noiseSuppressor = false)
+      }.getOrElse { Log.w(TAG, "prepareAudio failed", it); false }
+      if (!audioOk) break
+      Log.i(TAG, "Prepared ${w}x$h rotation=$rotation fps=${settings.fps}")
+      outputSize = if (rotation == 90) h to w else w to h
+      return s
+    }
+    runCatching { s.release() }
+    return null
+  }
+
+  private var outputSize = 720 to 1280
+
+  private fun runCountdown(seconds: Int) {
+    val overlay = if (Settings.canDrawOverlays(this)) CountdownOverlay(this).also { it.show() } else null
+    countdownOverlay = overlay
+    var left = seconds
+    val r = object : Runnable {
+      override fun run() {
+        if (stopping || stream == null) return
+        if (left <= 0) {
+          overlay?.remove()
+          countdownOverlay = null
+          // Give the system a moment to remove the countdown from the screen.
+          main.postDelayed({ if (!stopping && stream != null) begin() }, 200)
+          return
+        }
+        overlay?.setNumber(left)
+        RecorderBus.update { it.copy(status = SessionStatus.COUNTDOWN, countdown = left) }
+        updateNotification("Starting in $left")
+        left--
+        main.postDelayed(this, 1000)
+      }
+    }
+    countdownRunnable = r
+    main.post(r)
+  }
+
+  private fun begin() {
+    val s = stream ?: return
+    try {
+      if (mode != SessionMode.LIVE) startRecording(s)
+      if (mode != SessionMode.RECORD) startLive(s)
+    } catch (e: Exception) {
+      Log.e(TAG, "Start failed", e)
+      fail("Could not start: ${e.message ?: e.javaClass.simpleName}")
+      return
+    }
+    addWatermark(s)
+    startedAt = SystemClock.elapsedRealtime()
+    pausedAt = 0
+    pausedTotal = 0
+    RecorderBus.update {
+      it.copy(status = SessionStatus.RUNNING, isRecording = mode != SessionMode.LIVE, countdown = 0)
+    }
+    main.post(ticker)
+    updateNotification()
+  }
+
+  private fun startRecording(s: GenericStream) {
+    val file = VideoSaver.newRecordingFile(this)
+    recordFile = file
+    val tracks = if (settings.audioMode == AudioMode.NONE && mode == SessionMode.RECORD) {
+      RecordController.RecordTracks.VIDEO
+    } else {
+      RecordController.RecordTracks.ALL
+    }
+    s.startRecord(file.absolutePath, tracks, object : RecordController.Listener {
+      override fun onStatusChange(status: RecordController.Status) {
+        Log.i(TAG, "Record status $status")
+      }
+
+      override fun onError(e: Exception?) {
+        Log.e(TAG, "Record error", e)
+        main.post { RecorderBus.message("Recording error: ${e?.message ?: "unknown"}") }
+      }
+    })
+  }
+
+  private fun startLive(s: GenericStream) {
+    val url = settings.liveUrl() ?: throw IllegalStateException("Stream key is missing")
+    bitrateAdapter = BitrateAdapter { bitrate -> stream?.setVideoBitrateOnFly(bitrate) }.apply {
+      setMaxBitrate(settings.videoBitrate() + AUDIO_BITRATE)
+    }
+    s.getStreamClient().setReTries(10)
+    RecorderBus.update { it.copy(liveStatus = LiveStatus.CONNECTING) }
+    s.startStream(url)
+  }
+
+  private fun addWatermark(s: GenericStream) {
+    val text = settings.watermark.trim()
+    if (text.isEmpty()) return
+    runCatching {
+      val textSize = 48f
+      val paint = Paint().apply { this.textSize = textSize }
+      val textW = paint.measureText(text).coerceAtLeast(1f)
+      val textH = textSize * 1.25f
+      val (outW, outH) = outputSize
+      val scaleX = if (outW < outH) 45f else 28f
+      val scaleY = scaleX * (textH / textW) * (outW.toFloat() / outH)
+      val filter = TextFilterRender()
+      s.getGlInterface().setFilter(filter)
+      filter.setText(text, textSize, Color.WHITE, Color.parseColor("#66000000"))
+      filter.setScale(scaleX, scaleY.coerceIn(1f, 30f))
+      filter.setPosition(TranslateTo.BOTTOM_RIGHT)
+    }.onFailure { Log.w(TAG, "Watermark failed", it) }
+  }
+
+  // endregion
+
+  // region controls
+
+  private fun pause() {
+    val s = stream ?: return
+    if (!s.isRecording || RecorderBus.state.value.status != SessionStatus.RUNNING) return
+    s.pauseRecord()
+    pausedAt = SystemClock.elapsedRealtime()
+    RecorderBus.update { it.copy(status = SessionStatus.PAUSED) }
+    bubble?.setPaused(true)
+    updateNotification()
+  }
+
+  private fun resume() {
+    val s = stream ?: return
+    if (RecorderBus.state.value.status != SessionStatus.PAUSED) return
+    s.resumeRecord()
+    pausedTotal += SystemClock.elapsedRealtime() - pausedAt
+    pausedAt = 0
+    RecorderBus.update { it.copy(status = SessionStatus.RUNNING) }
+    bubble?.setPaused(false)
+    updateNotification()
+  }
+
+  private fun toggleFacecam() {
+    if (!cameraAllowed) {
+      RecorderBus.message("Turn on Facecam in Settings before you start")
+      return
+    }
+    val cam = facecam
+    if (cam != null && cam.isShowing) {
+      cam.remove()
+      facecam = null
+    } else {
+      showFacecam()
+    }
+  }
+
+  private fun stopSession() {
+    if (stopping) return
+    val s = stream
+    if (s == null) {
+      countdownRunnable?.let(main::removeCallbacks)
+      removeOverlays()
+      RecorderBus.reset()
+      endService()
+      return
+    }
+    stopping = true
+    main.removeCallbacks(ticker)
+    countdownRunnable?.let(main::removeCallbacks)
+    RecorderBus.update { it.copy(status = SessionStatus.STOPPING) }
+    removeOverlays()
+    runCatching { if (s.isStreaming) s.stopStream() }.onFailure { Log.w(TAG, "stopStream", it) }
+    runCatching { if (s.isRecording) s.stopRecord() }.onFailure { Log.w(TAG, "stopRecord", it) }
+    runCatching { s.release() }.onFailure { Log.w(TAG, "release", it) }
+    runCatching { projection?.stop() }
+    stream = null
+    projection = null
+
+    val file = recordFile
+    recordFile = null
+    if (file != null && file.exists() && file.length() > 0) {
+      RecorderBus.update { it.copy(status = SessionStatus.SAVING, isRecording = false, liveStatus = LiveStatus.OFF) }
+      updateNotification("Saving video…")
+      Thread {
+        val uri = runCatching { VideoSaver.publish(this, file) }.getOrNull()
+        main.post { onSaved(uri, file.name) }
+      }.start()
+    } else {
+      RecorderBus.reset()
+      endService()
+    }
+  }
+
+  private fun onSaved(uri: Uri?, name: String) {
+    if (uri != null) postSavedNotification(uri, name)
+    RecorderBus.update {
+      it.copy(
+        savedCount = it.savedCount + 1,
+        message = if (uri != null) "Saved $name" else "The video could not be added to the gallery",
+      )
+    }
+    RecorderBus.reset()
+    endService()
+  }
+
+  private fun fail(message: String) {
+    Log.w(TAG, message)
+    stopping = true
+    removeOverlays()
+    stream?.let { s ->
+      runCatching { if (s.isStreaming) s.stopStream() }
+      runCatching { if (s.isRecording) s.stopRecord() }
+      runCatching { s.release() }
+    }
+    stream = null
+    runCatching { projection?.stop() }
+    projection = null
+    recordFile?.let { if (it.length() == 0L) it.delete() }
+    recordFile = null
+    RecorderBus.reset()
+    RecorderBus.message(message)
+    endService()
+  }
+
+  private fun endService() {
+    stopping = false
+    ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+    stopSelf()
+  }
+
+  private fun liveEnded(message: String) {
+    val s = stream ?: return
+    runCatching { if (s.isStreaming) s.stopStream() }
+    RecorderBus.update { it.copy(liveStatus = LiveStatus.FAILED) }
+    RecorderBus.message(message)
+    if (mode == SessionMode.LIVE) stopSession() else updateNotification()
+  }
+
+  // endregion
+
+  // region overlays
+
+  private fun showBubble() {
+    val b = FloatingControls(this, object : FloatingControls.Listener {
+      override fun onPauseResume() {
+        if (RecorderBus.state.value.status == SessionStatus.PAUSED) resume() else pause()
+      }
+
+      override fun onStop() = stopSession()
+      override fun onToggleFacecam() = toggleFacecam()
+    })
+    b.show(allowPause = mode == SessionMode.RECORD, allowCamera = cameraAllowed)
+    bubble = b
+  }
+
+  private fun showFacecam() {
+    val f = FacecamWindow(this, this)
+    f.show()
+    facecam = f
+  }
+
+  private fun removeOverlays() {
+    bubble?.remove()
+    bubble = null
+    facecam?.remove()
+    facecam = null
+    countdownOverlay?.remove()
+    countdownOverlay = null
+  }
+
+  // endregion
+
+  // region timer + notifications
+
+  private fun elapsedMs(): Long {
+    if (startedAt == 0L) return 0
+    val now = SystemClock.elapsedRealtime()
+    val pausedNow = if (pausedAt > 0) now - pausedAt else 0
+    return now - startedAt - pausedTotal - pausedNow
+  }
+
+  private fun tick() {
+    val ms = elapsedMs()
+    RecorderBus.update { it.copy(elapsedMs = ms) }
+    val text = formatElapsed(ms)
+    bubble?.setTime(text)
+    bubble?.setLive(RecorderBus.state.value.liveStatus == LiveStatus.LIVE)
+    val second = ms / 1000
+    if (second != lastNotifiedSecond) {
+      lastNotifiedSecond = second
+      updateNotification()
+    }
+  }
+
+  private fun createChannels() {
+    val nm = getSystemService(NotificationManager::class.java)
+    nm.createNotificationChannel(
+      NotificationChannel(CHANNEL_ID, "Recording", NotificationManager.IMPORTANCE_LOW).apply {
+        description = "Shows while the screen is being recorded or streamed"
+        setShowBadge(false)
+      },
+    )
+    nm.createNotificationChannel(
+      NotificationChannel(SAVED_CHANNEL_ID, "Saved videos", NotificationManager.IMPORTANCE_DEFAULT),
+    )
+  }
+
+  private fun servicePending(action: String, requestCode: Int): PendingIntent =
+    PendingIntent.getService(
+      this,
+      requestCode,
+      Intent(this, RecorderService::class.java).setAction(action),
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+  private fun buildNotification(text: String? = null): Notification {
+    val st = RecorderBus.state.value
+    val title = when {
+      st.liveStatus == LiveStatus.LIVE -> "LIVE on ${st.livePlatform?.label ?: "server"}"
+      st.liveStatus == LiveStatus.RECONNECTING -> "Reconnecting…"
+      st.status == SessionStatus.PAUSED -> "Recording paused"
+      st.isRecording -> "Recording screen"
+      st.liveStatus == LiveStatus.CONNECTING -> "Connecting…"
+      else -> getString(R.string.app_name)
+    }
+    val openApp = PendingIntent.getActivity(
+      this,
+      0,
+      Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+    val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+      .setSmallIcon(R.drawable.ic_record)
+      .setContentTitle(title)
+      .setContentText(text ?: formatElapsed(st.elapsedMs))
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setSilent(true)
+      .setContentIntent(openApp)
+      .setCategory(NotificationCompat.CATEGORY_SERVICE)
+      .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+    if (st.status == SessionStatus.RUNNING || st.status == SessionStatus.PAUSED) {
+      if (st.isRecording && mode == SessionMode.RECORD) {
+        if (st.status == SessionStatus.PAUSED) {
+          builder.addAction(R.drawable.ic_play, "Resume", servicePending(ACTION_RESUME, 2))
+        } else {
+          builder.addAction(R.drawable.ic_pause, "Pause", servicePending(ACTION_PAUSE, 1))
+        }
+      }
+      builder.addAction(R.drawable.ic_stop, "Stop", servicePending(ACTION_STOP, 3))
+    }
+    return builder.build()
+  }
+
+  private fun updateNotification(text: String? = null) {
+    if (!canNotify()) return
+    try {
+      NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(text))
+    } catch (e: SecurityException) {
+      Log.w(TAG, "notify", e)
+    }
+  }
+
+  private fun postSavedNotification(uri: Uri, name: String) {
+    if (!canNotify()) return
+    val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    val share = Intent.createChooser(
+      Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+      "Share video",
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    val notification = NotificationCompat.Builder(this, SAVED_CHANNEL_ID)
+      .setSmallIcon(R.drawable.ic_record)
+      .setContentTitle("Video saved")
+      .setContentText(name)
+      .setAutoCancel(true)
+      .setContentIntent(PendingIntent.getActivity(this, 10, view, flags))
+      .addAction(R.drawable.ic_play, "Play", PendingIntent.getActivity(this, 11, view, flags))
+      .addAction(R.drawable.ic_record, "Share", PendingIntent.getActivity(this, 12, share, flags))
+      .build()
+    try {
+      NotificationManagerCompat.from(this).notify(SAVED_NOTIFICATION_ID, notification)
+    } catch (e: SecurityException) {
+      Log.w(TAG, "notify", e)
+    }
+  }
+
+  private fun canNotify(): Boolean = NotificationManagerCompat.from(this).areNotificationsEnabled() &&
+    granted(Manifest.permission.POST_NOTIFICATIONS, requiredFrom = 33)
+
+  private fun granted(permission: String, requiredFrom: Int = 0): Boolean {
+    if (android.os.Build.VERSION.SDK_INT < requiredFrom) return true
+    return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+  }
+
+  // endregion
+
+  // region ConnectChecker (called from encoder threads)
+
+  override fun onConnectionStarted(url: String) {
+    main.post { RecorderBus.update { it.copy(liveStatus = LiveStatus.CONNECTING) } }
+  }
+
+  override fun onConnectionSuccess() {
+    main.post {
+      RecorderBus.update { it.copy(liveStatus = LiveStatus.LIVE) }
+      updateNotification()
+    }
+  }
+
+  override fun onConnectionFailed(reason: String) {
+    main.post {
+      val s = stream ?: return@post
+      if (stopping) return@post
+      if (s.getStreamClient().reTry(5000, reason)) {
+        RecorderBus.update { it.copy(liveStatus = LiveStatus.RECONNECTING) }
+        updateNotification()
+      } else {
+        liveEnded("Live stream failed: $reason")
+      }
+    }
+  }
+
+  override fun onNewBitrate(bitrate: Long) {
+    val s = stream ?: return
+    bitrateAdapter?.adaptBitrate(bitrate, s.getStreamClient().hasCongestion())
+    main.post { RecorderBus.update { it.copy(bitrateKbps = bitrate / 1000) } }
+  }
+
+  override fun onDisconnect() {
+    Log.i(TAG, "Disconnected")
+  }
+
+  override fun onAuthError() {
+    main.post { liveEnded("The server rejected the stream key") }
+  }
+
+  override fun onAuthSuccess() {
+    Log.i(TAG, "Auth success")
+  }
+
+  // endregion
+}

@@ -1,0 +1,78 @@
+# Screen Recorder Live
+
+A screen recorder with live streaming to YouTube, Facebook or any RTMP server.
+Written in Kotlin Multiplatform: one Compose UI and one settings model, shared by Android, Android TV, Windows, macOS and Linux.
+
+## Features
+
+**Android and Android TV**
+- Record the screen to MP4 at 480p, 720p, 1080p or 1440p, 24/30/60 fps, auto or custom bitrate
+- Sound: none, microphone, internal (phone) audio, or both mixed (Android 10+)
+- Pause and resume
+- Floating bubble with timer, pause, facecam and stop buttons
+- Facecam window (front camera) that you can drag and resize
+- Countdown before recording starts
+- Text watermark
+- Notification controls and a Quick Settings tile
+- Portrait or landscape, with an option to match the screen shape
+- Video list with thumbnails: play, share, delete
+- **Live streaming** to YouTube, Facebook or a custom RTMP/RTMPS/SRT server with just the server URL and stream key, with automatic reconnect and adaptive bitrate
+- Go live and save a recording at the same time
+
+**Windows, macOS, Linux**
+- Record the whole screen to MP4 with the bundled FFmpeg (libx264)
+- Microphone, computer sound (Stereo Mix / VB-CABLE on Windows, BlackHole on Mac, PulseAudio on Linux) or both
+- Live streaming to YouTube, Facebook or custom RTMP, and recording while live
+- Same settings screen and video list as Android
+
+## How to go live
+
+**YouTube**
+1. Open YouTube Studio, then Create > Go live > Stream.
+2. Copy the **Stream key**. The server is already filled in (`rtmp://a.rtmp.youtube.com/live2`).
+3. Paste the key in the app and tap **Go live on YouTube**.
+
+**Facebook**
+1. Open Facebook > Live video (or Live Producer on desktop) and pick **Streaming software**.
+2. Copy the **Stream key**. The server `rtmps://live-api-s.facebook.com:443/rtmp` is already filled in.
+3. Paste the key and tap **Go live on Facebook**.
+
+**Custom**: paste the full RTMP/RTMPS/SRT URL and key of any server (Twitch, Kick, OBS server, your own nginx-rtmp).
+
+## Project layout
+
+```
+shared/       Compose UI, settings, models (commonMain), used by every platform
+androidApp/   Android + Android TV: MediaProjection, RootEncoder, overlays, service
+desktopApp/   Windows / macOS / Linux: FFmpeg capture and streaming
+```
+
+## Build
+
+GitHub Actions builds everything on every push (see the **Actions** tab):
+- `ScreenRecorderLive-android` artifact: the APK (release build is signed with the debug key so it installs directly)
+- `ScreenRecorderLive-Windows / macOS / Linux` artifacts: `.msi`, `.dmg`, `.deb` installers
+
+Push a tag like `v1.0.0` to attach these files to a GitHub Release.
+
+Local build:
+
+```bash
+./gradlew :androidApp:assembleDebug                      # Android APK
+./gradlew :desktopApp:run                                # run the desktop app
+./gradlew :desktopApp:packageDistributionForCurrentOS    # installer for this OS
+```
+
+Requirements: JDK 17 or newer, Android SDK (compile SDK 37).
+
+## Notes and limits
+
+- Apps that block capture (Netflix, banking apps and similar) record as a black screen. Some apps also block internal audio.
+- Some Android TV boxes do not allow screen capture.
+- Desktop: no pause yet; Linux needs an X11 session (not Wayland); macOS needs Screen Recording permission.
+- Before publishing on Google Play, replace the debug signing key with your own keystore.
+
+## Licenses
+
+- Android streaming uses [RootEncoder](https://github.com/pedroSG94/RootEncoder) (Apache-2.0).
+- The desktop app bundles FFmpeg from [JavaCV presets](https://github.com/bytedeco/javacpp-presets) in its **GPL** build (libx264). If you distribute the desktop installers, the GPL terms apply to them.
