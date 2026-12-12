@@ -435,8 +435,27 @@ class DesktopRecorderEngine(
     return video to audio
   }
 
+  /**
+   * Windows: Desktop Duplication (ddagrab) copies the screen on the GPU. gdigrab uses BitBlt with
+   * CAPTUREBLT, which makes the cursor and see-through windows blink on every frame, so it is only
+   * the fallback for computers where ddagrab does not start (old drivers, remote desktop).
+   */
+  private val useDdagrab: Boolean by lazy {
+    os == DesktopOs.WINDOWS && runCatching {
+      val out = bin.run(
+        listOf(bin.ffmpeg, "-hide_banner", "-f", "lavfi", "-i", "ddagrab=framerate=5", "-vf", "hwdownload,format=bgra", "-frames:v", "1", "-f", "null", "-"),
+        timeoutSec = 10,
+      )
+      !out.contains("Error", ignoreCase = true) && !out.contains("No such filter") && out.contains("frame=")
+    }.getOrDefault(false)
+  }
+
   private fun videoInput(ffmpeg: String, fps: Int): List<String> = when (os) {
-    DesktopOs.WINDOWS -> listOf("-f", "gdigrab", "-framerate", "$fps", "-draw_mouse", "1", "-i", "desktop")
+    DesktopOs.WINDOWS -> if (useDdagrab) {
+      listOf("-f", "lavfi", "-i", "ddagrab=output_idx=0:framerate=$fps:draw_mouse=1")
+    } else {
+      listOf("-f", "gdigrab", "-framerate", "$fps", "-draw_mouse", "1", "-i", "desktop")
+    }
     DesktopOs.MAC -> {
       val screen = macDevices(ffmpeg).first.firstOrNull { it.second.startsWith("Capture screen") }?.first ?: 1
       listOf(
@@ -526,6 +545,8 @@ class DesktopRecorderEngine(
       "format=yuv420p",
     )
     watermarkFilter(s)?.let { base += it }
+    // ddagrab frames live on the GPU; bring them to memory before scaling.
+    if (os == DesktopOs.WINDOWS && useDdagrab) base.add(0, "hwdownload,format=bgra")
     val graph = mutableListOf("[0:v]${base.joinToString(",")}[v0]")
     var last = "[v0]"
     val margin = 28
