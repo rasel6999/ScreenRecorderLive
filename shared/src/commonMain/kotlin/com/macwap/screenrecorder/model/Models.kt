@@ -1,11 +1,34 @@
 package com.macwap.screenrecorder.model
 
-enum class AudioMode(val label: String) {
-  NONE("No audio"),
-  MIC("Microphone"),
-  INTERNAL("Internal audio"),
-  MIX("Internal + Microphone"),
+/** Audio sources, in the same order and wording as One UI's screen recorder. */
+enum class AudioMode(val label: String, val detail: String) {
+  NONE("No sound", "Records the screen without any audio"),
+  INTERNAL("Media sounds", "Sounds from games, videos and apps"),
+  MIX("Media sounds and mic", "App sounds plus your voice"),
+  MIC("Mic", "Only your voice from the microphone"),
 }
+
+enum class FacecamBackground(val label: String) {
+  NONE("Default"),
+  REMOVE("Remove"),
+  BLUR("Blur"),
+  COLOR("Color"),
+  GRADIENT("Gradient"),
+}
+
+enum class FacecamShape(val label: String) { CIRCLE("Circle"), ROUNDED("Rounded"), SQUARE("Square") }
+
+enum class FacecamSize(val label: String, val dp: Int) { SMALL("S", 96), MEDIUM("M", 132), LARGE("L", 180) }
+
+/** Background colours offered for the facecam, as ARGB. */
+val FacecamColors: List<Long> = listOf(
+  0xFF00B140, // studio green
+  0xFF1E88E5,
+  0xFF8E24AA,
+  0xFFFF7043,
+  0xFF212121,
+  0xFFFFFFFF,
+)
 
 enum class LivePlatform(val label: String, val defaultServer: String, val keyHelp: String) {
   YOUTUBE(
@@ -40,6 +63,12 @@ data class RecorderSettings(
   val countdownSec: Int = 3,
   val floatingControls: Boolean = true,
   val facecam: Boolean = false,
+  val facecamBackground: FacecamBackground = FacecamBackground.NONE,
+  val facecamShape: FacecamShape = FacecamShape.CIRCLE,
+  val facecamSize: FacecamSize = FacecamSize.MEDIUM,
+  val facecamColor: Long = FacecamColors.first(),
+  val facecamMirror: Boolean = true,
+  val facecamBorder: Boolean = true,
   val fullScreenAspect: Boolean = true,
   val watermark: String = "",
   val recordWhileLive: Boolean = false,
@@ -106,6 +135,8 @@ data class PlatformCapabilities(
   val supportsOrientation: Boolean,
   val supportsShowTouches: Boolean,
   val supportsCountdown: Boolean = true,
+  /** Mic mute and audio source switching while a session runs. */
+  val supportsLiveAudioControls: Boolean = false,
   val notes: String = "",
 )
 
@@ -122,6 +153,9 @@ data class RecorderState(
   val elapsedMs: Long = 0,
   val countdown: Int = 0,
   val bitrateKbps: Long = 0,
+  val micMuted: Boolean = false,
+  val facecamOn: Boolean = false,
+  val audioMode: AudioMode? = null,
   /** Increases every time a video is saved, so lists can refresh. */
   val savedCount: Int = 0,
   val message: String? = null,

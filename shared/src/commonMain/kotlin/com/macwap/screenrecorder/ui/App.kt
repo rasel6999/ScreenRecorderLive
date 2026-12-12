@@ -1,21 +1,35 @@
 package com.macwap.screenrecorder.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -23,23 +37,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.macwap.screenrecorder.data.AppServices
-
-private val Red = Color(0xFFE53935)
 
 private enum class Tab(val label: String) { HOME("Record"), VIDEOS("Videos"), SETTINGS("Settings") }
 
 @Composable
 fun App(services: AppServices) {
-  val dark = isSystemInDarkTheme()
-  val colors = if (dark) {
-    darkColorScheme(primary = Color(0xFFFF6E66), secondary = Color(0xFF80CBC4))
-  } else {
-    lightColorScheme(primary = Red, secondary = Color(0xFF00897B))
-  }
-  MaterialTheme(colorScheme = colors) {
+  AppTheme {
     var tab by remember { mutableStateOf(Tab.HOME) }
     val snackbar = remember { SnackbarHostState() }
     val state by services.engine.state.collectAsState()
@@ -50,36 +62,76 @@ fun App(services: AppServices) {
       snackbar.showSnackbar(msg)
     }
 
-    Scaffold(
-      snackbarHost = { SnackbarHost(snackbar) },
-      bottomBar = {
-        NavigationBar {
-          Tab.entries.forEach { t ->
-            NavigationBarItem(
-              selected = tab == t,
-              onClick = { tab = t },
-              icon = {
-                Icon(
-                  when (t) {
-                    Tab.HOME -> Icons.Filled.Home
-                    Tab.VIDEOS -> Icons.Filled.PlayArrow
-                    Tab.SETTINGS -> Icons.Filled.Settings
-                  },
-                  contentDescription = t.label,
-                )
-              },
-              label = { Text(t.label) },
+    Box(Modifier.fillMaxSize().background(Palette.Background)) {
+      Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+          SnackbarHost(snackbar) { data ->
+            Snackbar(
+              data,
+              shape = RoundedCornerShape(16.dp),
+              containerColor = Palette.SurfaceHigh,
+              contentColor = Palette.Text,
             )
           }
+        },
+        bottomBar = { BottomBar(tab) { tab = it } },
+      ) { padding ->
+        val modifier = Modifier.padding(padding).statusBarsPadding()
+        AnimatedContent(
+          targetState = tab,
+          transitionSpec = { fadeIn() togetherWith fadeOut() },
+        ) { t ->
+          when (t) {
+            Tab.HOME -> HomeScreen(services, modifier)
+            Tab.VIDEOS -> VideosScreen(services, modifier)
+            Tab.SETTINGS -> SettingsScreen(services, modifier)
+          }
         }
-      },
-    ) { padding ->
-      val modifier = Modifier.padding(padding)
-      when (tab) {
-        Tab.HOME -> HomeScreen(services, modifier)
-        Tab.VIDEOS -> VideosScreen(services, modifier)
-        Tab.SETTINGS -> SettingsScreen(services, modifier)
       }
     }
   }
+}
+
+@Composable
+private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
+  Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
+    Row(
+      Modifier
+        .fillMaxWidth()
+        .height(66.dp)
+        .clip(RoundedCornerShape(24.dp))
+        .background(Color(0xF0181824))
+        .border(1.dp, Palette.Stroke, RoundedCornerShape(24.dp))
+        .padding(6.dp),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      Tab.entries.forEach { t ->
+        val isSel = t == selected
+        val bg by animateColorAsState(if (isSel) Palette.Accent.copy(alpha = 0.18f) else Color.Transparent)
+        val fg by animateColorAsState(if (isSel) Palette.Accent else Palette.TextDim)
+        Column(
+          Modifier
+            .weight(1f)
+            .fillMaxSize()
+            .clip(RoundedCornerShape(18.dp))
+            .background(bg)
+            .clickable { onSelect(t) },
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.Center,
+        ) {
+          Icon(tabIcon(t), contentDescription = t.label, tint = fg, modifier = Modifier.size(22.dp))
+          Spacer(Modifier.height(2.dp))
+          Text(t.label, color = fg, fontSize = 11.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium)
+        }
+      }
+    }
+  }
+}
+
+private fun tabIcon(t: Tab): ImageVector = when (t) {
+  Tab.HOME -> AppIcons.Videocam
+  Tab.VIDEOS -> AppIcons.Movie
+  Tab.SETTINGS -> Icons.Filled.Settings
 }

@@ -46,7 +46,6 @@ import com.pedro.encoder.input.sources.audio.AudioSource
 import com.pedro.encoder.input.sources.audio.InternalAudioSource
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.audio.MixAudioSource
-import com.pedro.encoder.input.sources.audio.NoAudioSource
 import com.pedro.encoder.input.sources.audio.SilenceAudioSource
 import com.pedro.encoder.input.sources.video.ScreenSource
 import com.pedro.encoder.utils.gl.TranslateTo
@@ -68,6 +67,9 @@ class RecorderService : LifecycleService(), ConnectChecker {
     const val ACTION_PAUSE = "com.macwap.screenrecorder.action.PAUSE"
     const val ACTION_RESUME = "com.macwap.screenrecorder.action.RESUME"
     const val ACTION_TOGGLE_FACECAM = "com.macwap.screenrecorder.action.TOGGLE_FACECAM"
+    const val ACTION_TOGGLE_MIC = "com.macwap.screenrecorder.action.TOGGLE_MIC"
+    const val ACTION_SET_AUDIO = "com.macwap.screenrecorder.action.SET_AUDIO"
+    private const val EXTRA_AUDIO = "audio"
     private const val EXTRA_RESULT_CODE = "result_code"
     private const val EXTRA_RESULT_DATA = "result_data"
     private const val EXTRA_MODE = "mode"
@@ -96,6 +98,13 @@ class RecorderService : LifecycleService(), ConnectChecker {
       }
       context.startService(Intent(context, RecorderService::class.java).setAction(action))
     }
+
+    fun sendAudio(context: Context, mode: AudioMode) {
+      if (!isRunning) return
+      context.startService(
+        Intent(context, RecorderService::class.java).setAction(ACTION_SET_AUDIO).putExtra(EXTRA_AUDIO, mode.name),
+      )
+    }
   }
 
   private val main = Handler(Looper.getMainLooper())
@@ -110,6 +119,9 @@ class RecorderService : LifecycleService(), ConnectChecker {
   private var countdownOverlay: CountdownOverlay? = null
   private var countdownRunnable: Runnable? = null
   private var cameraAllowed = false
+  private var micAllowed = false
+  private var audioSource: AudioSource? = null
+  private var currentAudio = AudioMode.NONE
   private var stopping = false
 
   private var startedAt = 0L
@@ -149,6 +161,11 @@ class RecorderService : LifecycleService(), ConnectChecker {
       ACTION_PAUSE -> pause()
       ACTION_RESUME -> resume()
       ACTION_TOGGLE_FACECAM -> toggleFacecam()
+      ACTION_TOGGLE_MIC -> toggleMic()
+      ACTION_SET_AUDIO -> {
+        val m = runCatching { AudioMode.valueOf(intent.getStringExtra(EXTRA_AUDIO) ?: "") }.getOrNull()
+        if (m != null) setAudioSource(m)
+      }
       else -> if (stream == null) stopSelf()
     }
     return START_NOT_STICKY
@@ -187,7 +204,9 @@ class RecorderService : LifecycleService(), ConnectChecker {
       RecorderBus.message("Microphone permission is off, so this video has no sound")
     }
     val overlaysAllowed = Settings.canDrawOverlays(this)
-    val wantCamera = settings.facecam && overlaysAllowed && granted(Manifest.permission.CAMERA)
+    // Ask for the camera and mic service types whenever the permission is there,
+    // so the facecam and the audio source can be switched on during the session.
+    val wantCamera = overlaysAllowed && granted(Manifest.permission.CAMERA)
 
     if (!goForeground(wantCamera)) {
       fail("Android did not allow the recorder to start")
@@ -213,6 +232,9 @@ class RecorderService : LifecycleService(), ConnectChecker {
         livePlatform = if (mode == SessionMode.RECORD) null else settings.livePlatform,
         elapsedMs = 0,
         bitrateKbps = 0,
+        micMuted = false,
+        facecamOn = false,
+        audioMode = settings.audioMode,
       )
     }
 
@@ -225,41 +247,38 @@ class RecorderService : LifecycleService(), ConnectChecker {
 
     if (overlaysAllowed) {
       if (settings.floatingControls) showBubble()
-      if (cameraAllowed) showFacecam()
+      if (cameraAllowed && settings.facecam) showFacecam()
     }
     if (settings.countdownSec > 0) runCountdown(settings.countdownSec) else begin()
   }
 
   private fun goForeground(wantCamera: Boolean): Boolean {
     var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-    if (settings.audioMode != AudioMode.NONE) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-    val withCamera = if (wantCamera) types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else types
+    val withMic = if (granted(Manifest.permission.RECORD_AUDIO)) {
+      types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+    } else {
+      types
+    }
+    val withCamera = if (wantCamera) withMic or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else withMic
     val notification = buildNotification("Starting…")
-    try {
-      ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, withCamera)
-      cameraAllowed = wantCamera
-      return true
-    } catch (e: Exception) {
-      Log.w(TAG, "startForeground with camera failed", e)
+    for (t in listOf(withCamera, withMic, types).distinct()) {
+      try {
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, t)
+        cameraAllowed = (t and ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA) != 0
+        micAllowed = (t and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) != 0
+        return true
+      } catch (e: Exception) {
+        Log.w(TAG, "startForeground with types $t failed", e)
+      }
     }
-    return try {
-      ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, types)
-      cameraAllowed = false
-      true
-    } catch (e: Exception) {
-      Log.e(TAG, "startForeground failed", e)
-      false
-    }
+    return false
   }
 
   private fun createStream(mp: MediaProjection): GenericStream? {
-    val needsAudioTrack = mode != SessionMode.RECORD
-    val audio: AudioSource = when (settings.audioMode) {
-      AudioMode.NONE -> if (needsAudioTrack) SilenceAudioSource() else NoAudioSource()
-      AudioMode.MIC -> MicrophoneSource()
-      AudioMode.INTERNAL -> InternalAudioSource(mp)
-      AudioMode.MIX -> MixAudioSource(mp)
-    }
+    if (settings.audioMode != AudioMode.NONE && !micAllowed) settings = settings.copy(audioMode = AudioMode.NONE)
+    val audio = buildAudio(settings.audioMode, mp)
+    audioSource = audio
+    currentAudio = settings.audioMode
     val s = GenericStream(applicationContext, this, ScreenSource(applicationContext, mp, projectionCallback), audio)
     // MediaProjection only sends frames when the screen changes; force a steady frame rate.
     s.getGlInterface().setForceRender(true, settings.fps)
@@ -282,6 +301,14 @@ class RecorderService : LifecycleService(), ConnectChecker {
   }
 
   private var outputSize = 720 to 1280
+
+  /** "No sound" still gets a silent track, so the source can be switched during the session. */
+  private fun buildAudio(m: AudioMode, mp: MediaProjection): AudioSource = when (m) {
+    AudioMode.NONE -> SilenceAudioSource()
+    AudioMode.MIC -> MicrophoneSource()
+    AudioMode.INTERNAL -> InternalAudioSource(mp)
+    AudioMode.MIX -> MixAudioSource(mp)
+  }
 
   private fun runCountdown(seconds: Int) {
     val overlay = if (Settings.canDrawOverlays(this)) CountdownOverlay(this).also { it.show() } else null
@@ -332,12 +359,7 @@ class RecorderService : LifecycleService(), ConnectChecker {
   private fun startRecording(s: GenericStream) {
     val file = VideoSaver.newRecordingFile(this)
     recordFile = file
-    val tracks = if (settings.audioMode == AudioMode.NONE && mode == SessionMode.RECORD) {
-      RecordController.RecordTracks.VIDEO
-    } else {
-      RecordController.RecordTracks.ALL
-    }
-    s.startRecord(file.absolutePath, tracks, object : RecordController.Listener {
+    s.startRecord(file.absolutePath, RecordController.RecordTracks.ALL, object : RecordController.Listener {
       override fun onStatusChange(status: RecordController.Status) {
         Log.i(TAG, "Record status $status")
       }
@@ -386,7 +408,8 @@ class RecorderService : LifecycleService(), ConnectChecker {
     val s = stream ?: return
     if (!s.isRecording || RecorderBus.state.value.status != SessionStatus.RUNNING) return
     s.pauseRecord()
-    pausedAt = SystemClock.elapsedRealtime()
+    // While live, the stream keeps going, so the clock keeps running.
+    if (mode == SessionMode.RECORD) pausedAt = SystemClock.elapsedRealtime()
     RecorderBus.update { it.copy(status = SessionStatus.PAUSED) }
     bubble?.setPaused(true)
     updateNotification()
@@ -396,7 +419,7 @@ class RecorderService : LifecycleService(), ConnectChecker {
     val s = stream ?: return
     if (RecorderBus.state.value.status != SessionStatus.PAUSED) return
     s.resumeRecord()
-    pausedTotal += SystemClock.elapsedRealtime() - pausedAt
+    if (pausedAt > 0) pausedTotal += SystemClock.elapsedRealtime() - pausedAt
     pausedAt = 0
     RecorderBus.update { it.copy(status = SessionStatus.RUNNING) }
     bubble?.setPaused(false)
@@ -405,7 +428,7 @@ class RecorderService : LifecycleService(), ConnectChecker {
 
   private fun toggleFacecam() {
     if (!cameraAllowed) {
-      RecorderBus.message("Turn on Facecam in Settings before you start")
+      RecorderBus.message("Allow the camera: turn on Facecam in the app, then start again")
       return
     }
     val cam = facecam
@@ -415,6 +438,53 @@ class RecorderService : LifecycleService(), ConnectChecker {
     } else {
       showFacecam()
     }
+    val on = facecam?.isShowing == true
+    RecorderBus.update { it.copy(facecamOn = on) }
+    bubble?.setCamera(on)
+  }
+
+  private fun toggleMic() {
+    val muted = when (val src = audioSource) {
+      is MicrophoneSource -> {
+        if (src.isMuted()) src.unMute() else src.mute()
+        src.isMuted()
+      }
+      is MixAudioSource -> {
+        if (src.isMuted()) src.unMute() else src.mute()
+        src.isMuted()
+      }
+      else -> {
+        RecorderBus.message("The mic is not part of this audio source")
+        return
+      }
+    }
+    RecorderBus.update { it.copy(micMuted = muted) }
+    bubble?.setAudio(currentAudio, muted)
+    updateNotification()
+  }
+
+  private fun setAudioSource(next: AudioMode) {
+    val s = stream ?: return
+    val mp = projection ?: return
+    if (next == currentAudio) return
+    if (next != AudioMode.NONE && !micAllowed) {
+      RecorderBus.message("Allow the microphone first, then start again to use ${next.label}")
+      return
+    }
+    val src = buildAudio(next, mp)
+    try {
+      s.changeAudioSource(src)
+    } catch (e: Exception) {
+      Log.w(TAG, "changeAudioSource", e)
+      runCatching { src.release() }
+      RecorderBus.message("Could not switch to ${next.label}")
+      return
+    }
+    audioSource = src
+    currentAudio = next
+    RecorderBus.update { it.copy(audioMode = next, micMuted = false) }
+    bubble?.setAudio(next, muted = false)
+    updateNotification()
   }
 
   private fun stopSession() {
@@ -511,15 +581,24 @@ class RecorderService : LifecycleService(), ConnectChecker {
 
       override fun onStop() = stopSession()
       override fun onToggleFacecam() = toggleFacecam()
+      override fun onToggleMic() = toggleMic()
+      override fun onAudioSource(mode: AudioMode) = setAudioSource(mode)
     })
-    b.show(allowPause = mode == SessionMode.RECORD, allowCamera = cameraAllowed)
+    b.show(
+      allowPause = mode != SessionMode.LIVE,
+      allowCamera = cameraAllowed,
+      allowAudio = micAllowed,
+      audio = currentAudio,
+    )
+    b.setCamera(cameraAllowed && settings.facecam)
     bubble = b
   }
 
   private fun showFacecam() {
-    val f = FacecamWindow(this, this)
+    val f = FacecamWindow(this, this, SettingsRepository(AndroidKeyValueStore(this)).current)
     f.show()
     facecam = f
+    RecorderBus.update { it.copy(facecamOn = f.isShowing) }
   }
 
   private fun removeOverlays() {
@@ -603,11 +682,18 @@ class RecorderService : LifecycleService(), ConnectChecker {
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
       .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
     if (st.status == SessionStatus.RUNNING || st.status == SessionStatus.PAUSED) {
-      if (st.isRecording && mode == SessionMode.RECORD) {
+      if (st.isRecording) {
         if (st.status == SessionStatus.PAUSED) {
           builder.addAction(R.drawable.ic_play, "Resume", servicePending(ACTION_RESUME, 2))
         } else {
           builder.addAction(R.drawable.ic_pause, "Pause", servicePending(ACTION_PAUSE, 1))
+        }
+      }
+      if (currentAudio == AudioMode.MIC || currentAudio == AudioMode.MIX) {
+        if (st.micMuted) {
+          builder.addAction(R.drawable.ic_mic, "Unmute mic", servicePending(ACTION_TOGGLE_MIC, 4))
+        } else {
+          builder.addAction(R.drawable.ic_mic_off, "Mute mic", servicePending(ACTION_TOGGLE_MIC, 4))
         }
       }
       builder.addAction(R.drawable.ic_stop, "Stop", servicePending(ACTION_STOP, 3))

@@ -1,22 +1,22 @@
 package com.macwap.screenrecorder.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -24,12 +24,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.macwap.screenrecorder.data.AppServices
 import com.macwap.screenrecorder.model.VideoOrientation
+
+private enum class SettingsSheet { RESOLUTION, FPS, BITRATE, ORIENTATION, COUNTDOWN }
 
 @Composable
 fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
@@ -37,96 +39,161 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
   val state by services.engine.state.collectAsState()
   val caps = services.engine.capabilities
   val repo = services.settings
+  var sheet by remember { mutableStateOf<SettingsSheet?>(null) }
 
   Column(
-    modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-    verticalArrangement = Arrangement.spacedBy(4.dp),
+    modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+    verticalArrangement = Arrangement.spacedBy(18.dp),
   ) {
-    Text("Settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-    if (state.isActive) {
-      Text("Changes apply to the next recording.", style = MaterialTheme.typography.bodySmall)
+    Spacer(Modifier.height(6.dp))
+    Column {
+      Text("Settings", style = GradientTitle)
+      Text(
+        if (state.isActive) "Changes apply to the next recording" else "Make every recording look its best",
+        color = Palette.TextDim,
+        fontSize = 13.sp,
+      )
     }
 
-    Section("Video")
-    OptionRow("Resolution", listOf(480, 720, 1080, 1440), s.resolution, { "${it}p" }) { v -> repo.update { it.copy(resolution = v) } }
-    OptionRow("Frame rate", listOf(24, 30, 60), s.fps, { "$it fps" }) { v -> repo.update { it.copy(fps = v) } }
-    OptionRow(
-      "Bitrate", listOf(0, 1500, 2500, 4000, 6000, 8000, 12000, 16000), s.bitrateKbps,
-      { if (it == 0) "Auto (${s.videoBitrate() / 1000} kbps)" else "${it / 1000.0} Mbps" },
-    ) { v -> repo.update { it.copy(bitrateKbps = v) } }
-    if (caps.supportsOrientation) {
-      OptionRow("Orientation", VideoOrientation.entries, s.orientation, { it.label }) { v -> repo.update { it.copy(orientation = v) } }
-      SwitchRow("Match screen shape (no black bars)", s.fullScreenAspect) { v -> repo.update { it.copy(fullScreenAspect = v) } }
-    }
-
-    Section("Audio")
-    OptionRow("Audio source", caps.audioModes, s.audioMode, { it.label }) { v -> repo.update { it.copy(audioMode = v) } }
-
-    Section("Controls")
-    if (caps.supportsCountdown) {
-      OptionRow("Countdown", listOf(0, 3, 5, 10), s.countdownSec, { if (it == 0) "Off" else "$it s" }) { v -> repo.update { it.copy(countdownSec = v) } }
-    }
-    if (caps.supportsFloatingControls) {
-      SwitchRow("Floating control bubble", s.floatingControls) { v -> repo.update { it.copy(floatingControls = v) } }
-    }
-    if (caps.supportsFacecam) {
-      SwitchRow("Facecam (front camera bubble)", s.facecam) { v -> repo.update { it.copy(facecam = v) } }
-    }
-
-    Section("Overlay")
-    OutlinedTextField(
-      value = s.watermark,
-      onValueChange = { v -> repo.update { it.copy(watermark = v) } },
-      label = { Text("Text watermark (optional)") },
-      singleLine = true,
-      modifier = Modifier.fillMaxWidth(),
-    )
-    if (caps.supportsShowTouches) {
-      OutlinedButton(onClick = { services.engine.openShowTouchesSettings() }, modifier = Modifier.padding(top = 8.dp)) {
-        Text("Show touches (Developer options)")
+    Column {
+      SectionLabel("Video")
+      GlassCard(padding = 14.dp) {
+        SettingValue("Resolution", "${s.resolution}p", AppIcons.Hd) { sheet = SettingsSheet.RESOLUTION }
+        SettingValue("Frame rate", "${s.fps} fps", AppIcons.Speed, Palette.Violet) { sheet = SettingsSheet.FPS }
+        SettingValue(
+          "Bitrate",
+          if (s.bitrateKbps == 0) "Auto" else "${s.bitrateKbps / 1000.0} Mbps",
+          AppIcons.Movie,
+          Palette.AccentEnd,
+        ) { sheet = SettingsSheet.BITRATE }
+        if (caps.supportsOrientation) {
+          SettingValue("Orientation", s.orientation.label, AppIcons.ScreenRotation, Color(0xFF38BDF8)) { sheet = SettingsSheet.ORIENTATION }
+          SettingSwitch(
+            "Fill the screen",
+            s.fullScreenAspect,
+            subtitle = "Match your screen shape, no black bars",
+            icon = AppIcons.Hd,
+            tint = Color(0xFF38BDF8),
+          ) { v -> repo.update { it.copy(fullScreenAspect = v) } }
+        }
       }
     }
 
-    Section("About")
-    Text("Platform: ${caps.platformName}", style = MaterialTheme.typography.bodySmall)
-    Text("Videos are saved to ${services.library.folderDescription}", style = MaterialTheme.typography.bodySmall)
-  }
-}
-
-@Composable
-private fun Section(title: String) {
-  Column(Modifier.padding(top = 16.dp)) {
-    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-    HorizontalDivider(Modifier.padding(top = 4.dp))
-  }
-}
-
-@Composable
-private fun <T> OptionRow(label: String, options: List<T>, selected: T, text: (T) -> String, onSelect: (T) -> Unit) {
-  var open by remember { mutableStateOf(false) }
-  Box {
-    Row(
-      Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 12.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(label, modifier = Modifier.weight(1f))
-      Text(text(selected), color = MaterialTheme.colorScheme.primary)
-    }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      options.forEach { option ->
-        DropdownMenuItem(text = { Text(text(option)) }, onClick = { open = false; onSelect(option) })
+    Column {
+      SectionLabel("Controls")
+      GlassCard(padding = 14.dp) {
+        if (caps.supportsCountdown) {
+          SettingValue("Countdown", if (s.countdownSec == 0) "Off" else "${s.countdownSec} s", AppIcons.Timer, Palette.Amber) {
+            sheet = SettingsSheet.COUNTDOWN
+          }
+        }
+        if (caps.supportsFloatingControls) {
+          SettingSwitch(
+            "Floating controls",
+            s.floatingControls,
+            subtitle = "Pause, mic, sound, camera and stop over any app",
+            icon = Icons.Filled.Star,
+            tint = Palette.Accent,
+          ) { v -> repo.update { it.copy(floatingControls = v) } }
+        }
+        if (caps.supportsFacecam) {
+          SettingSwitch(
+            "Facecam at start",
+            s.facecam,
+            subtitle = "Open the front camera when recording starts",
+            icon = Icons.Filled.Face,
+            tint = Palette.Violet,
+          ) { v -> repo.update { it.copy(facecam = v) } }
+        }
+        if (caps.supportsShowTouches) {
+          SettingValue("Show taps", "Open", AppIcons.TouchApp, Palette.Green) { services.engine.openShowTouchesSettings() }
+        }
       }
     }
-  }
-}
 
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-  Row(
-    Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(label, modifier = Modifier.weight(1f))
-    Switch(checked = checked, onCheckedChange = onChange)
+    Column {
+      SectionLabel("Watermark")
+      GlassCard(padding = 14.dp) {
+        OutlinedTextField(
+          value = s.watermark,
+          onValueChange = { v -> repo.update { it.copy(watermark = v) } },
+          label = { Text("Text on your video (optional)") },
+          leadingIcon = { androidx.compose.material3.Icon(Icons.Filled.Edit, null, tint = Palette.TextDim) },
+          singleLine = true,
+          shape = RoundedCornerShape(14.dp),
+          colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Palette.Accent,
+            unfocusedBorderColor = Palette.Stroke,
+            focusedLabelColor = Palette.Accent,
+            cursorColor = Palette.Accent,
+          ),
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
+    }
+
+    Column {
+      SectionLabel("About")
+      GlassCard(padding = 14.dp) {
+        SettingValue("Platform", caps.platformName, Icons.Filled.Info, Palette.TextDim) {}
+        Text(
+          "Videos are saved to ${services.library.folderDescription}",
+          color = Palette.TextDim,
+          fontSize = 12.sp,
+          modifier = Modifier.padding(top = 4.dp),
+        )
+      }
+    }
+    Spacer(Modifier.height(12.dp))
+  }
+
+  when (sheet) {
+    SettingsSheet.RESOLUTION -> PickerSheet("Resolution", onDismiss = { sheet = null }) {
+      listOf(480 to "SD", 720 to "HD", 1080 to "Full HD", 1440 to "QHD").forEach { (r, name) ->
+        ChoiceRow("${r}p", s.resolution == r, detail = name, icon = AppIcons.Hd) {
+          repo.update { it.copy(resolution = r) }
+          sheet = null
+        }
+      }
+    }
+    SettingsSheet.FPS -> PickerSheet("Frame rate", onDismiss = { sheet = null }) {
+      listOf(24, 30, 60).forEach { f ->
+        ChoiceRow("$f fps", s.fps == f, icon = AppIcons.Speed, tint = Palette.Violet) {
+          repo.update { it.copy(fps = f) }
+          sheet = null
+        }
+      }
+    }
+    SettingsSheet.BITRATE -> PickerSheet("Bitrate", "Higher bitrate is sharper but makes bigger files", onDismiss = { sheet = null }) {
+      listOf(0, 1500, 2500, 4000, 6000, 8000, 12000, 16000).forEach { b ->
+        ChoiceRow(
+          if (b == 0) "Auto" else "${b / 1000.0} Mbps",
+          s.bitrateKbps == b,
+          detail = if (b == 0) "${s.copy(bitrateKbps = 0).videoBitrate() / 1000} kbps for these settings" else null,
+          icon = AppIcons.Movie,
+          tint = Palette.AccentEnd,
+        ) {
+          repo.update { it.copy(bitrateKbps = b) }
+          sheet = null
+        }
+      }
+    }
+    SettingsSheet.ORIENTATION -> PickerSheet("Orientation", onDismiss = { sheet = null }) {
+      VideoOrientation.entries.forEach { o ->
+        ChoiceRow(o.label, s.orientation == o, icon = AppIcons.ScreenRotation, tint = Color(0xFF38BDF8)) {
+          repo.update { it.copy(orientation = o) }
+          sheet = null
+        }
+      }
+    }
+    SettingsSheet.COUNTDOWN -> PickerSheet("Countdown", onDismiss = { sheet = null }) {
+      listOf(0, 3, 5, 10).forEach { c ->
+        ChoiceRow(if (c == 0) "Off" else "$c seconds", s.countdownSec == c, icon = AppIcons.Timer, tint = Palette.Amber) {
+          repo.update { it.copy(countdownSec = c) }
+          sheet = null
+        }
+      }
+    }
+    null -> Unit
   }
 }

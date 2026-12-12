@@ -18,6 +18,12 @@ interface RecorderEngine {
   fun stop()
   fun clearMessage()
   fun openShowTouchesSettings() {}
+  /** Mute or unmute the microphone while a session runs. */
+  fun toggleMic() {}
+  /** Show or hide the facecam while a session runs. */
+  fun toggleFacecam() {}
+  /** Switch the audio source while a session runs. */
+  fun setAudioSource(mode: com.macwap.screenrecorder.model.AudioMode) {}
 }
 
 interface VideoLibrary {

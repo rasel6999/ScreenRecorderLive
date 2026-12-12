@@ -18,10 +18,12 @@ These links always point to the newest build.
 
 **Android and Android TV**
 - Record the screen to MP4 at 480p, 720p, 1080p or 1440p, 24/30/60 fps, auto or custom bitrate
-- Sound: none, microphone, internal (phone) audio, or both mixed (Android 10+)
-- Pause and resume
-- Floating bubble with timer, pause, facecam and stop buttons
-- Facecam window (front camera) that you can drag and resize
+- Premium dark design with a big record button, quick settings tiles and picker sheets
+- Sound source like Samsung One UI: No sound, Media sounds, Media sounds and mic, Mic (Android 10+). Switch it or mute the mic while recording
+- Pause and resume from the app, the floating bubble and the notification, also while live with a recording
+- Floating bubble with timer, pause, mic, sound source, facecam and stop buttons
+- Facecam (front camera) you can drag anywhere on screen. It shows in the video and the live stream
+- Facecam backgrounds: default, remove background, blur, solid colour, gradient (ML Kit selfie segmentation). Circle, rounded or square shape, three sizes, mirror and border options
 - Countdown before recording starts
 - Text watermark
 - Notification controls and a Quick Settings tile
@@ -85,5 +87,6 @@ Requirements: JDK 17 or newer, Android SDK (compile SDK 37).
 
 ## Licenses
 
+- Facecam background effects use [ML Kit selfie segmentation](https://developers.google.com/ml-kit/vision/selfie-segmentation) (beta).
 - Android streaming uses [RootEncoder](https://github.com/pedroSG94/RootEncoder) (Apache-2.0).
 - The desktop app bundles FFmpeg from [JavaCV presets](https://github.com/bytedeco/javacpp-presets) in its **GPL** build (libx264). If you distribute the desktop installers, the GPL terms apply to them.

@@ -1,6 +1,9 @@
 package com.macwap.screenrecorder.data
 
 import com.macwap.screenrecorder.model.AudioMode
+import com.macwap.screenrecorder.model.FacecamBackground
+import com.macwap.screenrecorder.model.FacecamShape
+import com.macwap.screenrecorder.model.FacecamSize
 import com.macwap.screenrecorder.model.LivePlatform
 import com.macwap.screenrecorder.model.RecorderSettings
 import com.macwap.screenrecorder.model.VideoOrientation
@@ -37,6 +40,12 @@ class SettingsRepository(private val store: KeyValueStore) {
       countdownSec = store.getInt(K_COUNTDOWN, d.countdownSec),
       floatingControls = store.getBoolean(K_BUBBLE, d.floatingControls),
       facecam = store.getBoolean(K_FACECAM, d.facecam),
+      facecamBackground = enumOr(store.getString(K_FC_BG, d.facecamBackground.name), d.facecamBackground),
+      facecamShape = enumOr(store.getString(K_FC_SHAPE, d.facecamShape.name), d.facecamShape),
+      facecamSize = enumOr(store.getString(K_FC_SIZE, d.facecamSize.name), d.facecamSize),
+      facecamColor = store.getString(K_FC_COLOR, d.facecamColor.toString()).toLongOrNull() ?: d.facecamColor,
+      facecamMirror = store.getBoolean(K_FC_MIRROR, d.facecamMirror),
+      facecamBorder = store.getBoolean(K_FC_BORDER, d.facecamBorder),
       fullScreenAspect = store.getBoolean(K_FULL, d.fullScreenAspect),
       watermark = store.getString(K_WATERMARK, d.watermark),
       recordWhileLive = store.getBoolean(K_REC_LIVE, d.recordWhileLive),
@@ -59,6 +68,12 @@ class SettingsRepository(private val store: KeyValueStore) {
     store.putInt(K_COUNTDOWN, s.countdownSec)
     store.putBoolean(K_BUBBLE, s.floatingControls)
     store.putBoolean(K_FACECAM, s.facecam)
+    store.putString(K_FC_BG, s.facecamBackground.name)
+    store.putString(K_FC_SHAPE, s.facecamShape.name)
+    store.putString(K_FC_SIZE, s.facecamSize.name)
+    store.putString(K_FC_COLOR, s.facecamColor.toString())
+    store.putBoolean(K_FC_MIRROR, s.facecamMirror)
+    store.putBoolean(K_FC_BORDER, s.facecamBorder)
     store.putBoolean(K_FULL, s.fullScreenAspect)
     store.putString(K_WATERMARK, s.watermark)
     store.putBoolean(K_REC_LIVE, s.recordWhileLive)
@@ -83,6 +98,12 @@ class SettingsRepository(private val store: KeyValueStore) {
     const val K_COUNTDOWN = "countdown"
     const val K_BUBBLE = "floating_controls"
     const val K_FACECAM = "facecam"
+    const val K_FC_BG = "facecam_bg"
+    const val K_FC_SHAPE = "facecam_shape"
+    const val K_FC_SIZE = "facecam_size"
+    const val K_FC_COLOR = "facecam_color"
+    const val K_FC_MIRROR = "facecam_mirror"
+    const val K_FC_BORDER = "facecam_border"
     const val K_FULL = "full_screen_aspect"
     const val K_WATERMARK = "watermark"
     const val K_REC_LIVE = "record_while_live"

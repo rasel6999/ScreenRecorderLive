@@ -13,6 +13,7 @@ androidx-core = "1.19.0"
 androidx-lifecycle-service = "2.10.0"
 camerax = "1.5.3"
 rootencoder = "2.8.2"
+mlkit-segmentation = "16.0.0-beta6"
 javacpp = "1.5.14"
 ffmpeg = "8.1.2-1.5.14"
 
@@ -32,6 +33,7 @@ androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+mlkit-segmentation = { module = "com.google.mlkit:segmentation-selfie", version.ref = "mlkit-segmentation" }
 rootencoder = { module = "com.github.pedroSG94.RootEncoder:library", version.ref = "rootencoder" }
 javacpp = { module = "org.bytedeco:javacpp", version.ref = "javacpp" }
 ffmpeg = { module = "org.bytedeco:ffmpeg", version.ref = "ffmpeg" }

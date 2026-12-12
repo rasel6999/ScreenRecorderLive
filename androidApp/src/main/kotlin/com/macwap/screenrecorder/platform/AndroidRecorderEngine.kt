@@ -38,6 +38,7 @@ class AndroidRecorderEngine(
     supportsFloatingControls = true,
     supportsOrientation = true,
     supportsShowTouches = !isTv,
+    supportsLiveAudioControls = true,
     notes = if (isTv) {
       "Some TV boxes block screen capture or internal audio. Apps with DRM (Netflix and similar) record as a black screen."
     } else {
@@ -52,6 +53,12 @@ class AndroidRecorderEngine(
   override fun resume() = RecorderService.send(appContext, RecorderService.ACTION_RESUME)
 
   override fun stop() = RecorderService.send(appContext, RecorderService.ACTION_STOP)
+
+  override fun toggleMic() = RecorderService.send(appContext, RecorderService.ACTION_TOGGLE_MIC)
+
+  override fun toggleFacecam() = RecorderService.send(appContext, RecorderService.ACTION_TOGGLE_FACECAM)
+
+  override fun setAudioSource(mode: AudioMode) = RecorderService.sendAudio(appContext, mode)
 
   override fun clearMessage() = RecorderBus.update { it.copy(message = null) }
 
