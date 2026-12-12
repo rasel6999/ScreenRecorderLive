@@ -28,8 +28,8 @@ class DrawOverlay(private val context: Context, private val onClosed: () -> Unit
   private class Stroke(val path: Path, val paint: Paint)
 
   private val colors = listOf("#FF3B30", "#FFD60A", "#30D158", "#0A84FF", "#FFFFFF", "#000000")
-  private var color = Color.parseColor(colors.first())
-  private var width = context.dp(5).toFloat()
+  private var penColor = Color.parseColor(colors.first())
+  private var penWidth = context.dp(5).toFloat()
 
   private val canvasView = object : View(context) {
     val strokes = mutableListOf<Stroke>()
@@ -48,8 +48,8 @@ class DrawOverlay(private val context: Context, private val onClosed: () -> Unit
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            strokeWidth = width
-            this.color = this@DrawOverlay.color
+            strokeWidth = penWidth
+            this.color = penColor
           }
           current = Stroke(p, paint).also { strokes += it }
         }
@@ -84,7 +84,7 @@ class DrawOverlay(private val context: Context, private val onClosed: () -> Unit
           marginEnd = context.dp(4)
         }
         setOnClickListener {
-          color = c
+          penColor = c
           refreshSwatches()
         }
         tag = c
@@ -93,8 +93,8 @@ class DrawOverlay(private val context: Context, private val onClosed: () -> Unit
       addView(sw)
     }
     addView(textButton("Thick") {
-      width = if (width < context.dp(8)) context.dp(10).toFloat() else context.dp(5).toFloat()
-      (it as TextView).text = if (width > context.dp(8)) "Thin" else "Thick"
+      penWidth = if (penWidth < context.dp(8)) context.dp(10).toFloat() else context.dp(5).toFloat()
+      (it as TextView).text = if (penWidth > context.dp(8)) "Thin" else "Thick"
     })
     addView(textButton("Undo") {
       canvasView.strokes.removeLastOrNull()
@@ -140,7 +140,8 @@ class DrawOverlay(private val context: Context, private val onClosed: () -> Unit
       sw.background = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(c)
-        setStroke(context.dp(if (c == color) 3 else 1), if (c == color) Color.WHITE else Color.parseColor("#55FFFFFF"))
+        val picked = c == penColor
+        setStroke(context.dp(if (picked) 3 else 1), if (picked) Color.WHITE else Color.parseColor("#55FFFFFF"))
       }
     }
   }
