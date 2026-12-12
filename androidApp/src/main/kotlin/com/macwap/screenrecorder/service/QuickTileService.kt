@@ -17,8 +17,20 @@ import kotlinx.coroutines.flow.onEach
 class QuickTileService : TileService() {
   private var scope: CoroutineScope? = null
 
+  override fun onTileAdded() {
+    super.onTileAdded()
+    TileStatus.set(this, true)
+  }
+
+  override fun onTileRemoved() {
+    TileStatus.set(this, false)
+    super.onTileRemoved()
+  }
+
   override fun onStartListening() {
     super.onStartListening()
+    // The system only binds the tile while it is in the panel.
+    TileStatus.set(this, true)
     scope = CoroutineScope(Dispatchers.Main + Job()).also { s ->
       RecorderBus.state.onEach { refresh(it.isActive) }.launchIn(s)
     }

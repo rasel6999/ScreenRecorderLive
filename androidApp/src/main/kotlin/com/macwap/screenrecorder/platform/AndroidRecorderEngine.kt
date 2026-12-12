@@ -1,6 +1,14 @@
 package com.macwap.screenrecorder.platform
 
+import android.app.StatusBarManager
 import android.app.UiModeManager
+import android.content.ComponentName
+import android.graphics.drawable.Icon
+import android.os.Build
+import com.macwap.screenrecorder.R
+import com.macwap.screenrecorder.model.QuickTileSupport
+import com.macwap.screenrecorder.service.QuickTileService
+import com.macwap.screenrecorder.service.TileStatus
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -59,6 +67,40 @@ class AndroidRecorderEngine(
   override fun toggleFacecam() = RecorderService.send(appContext, RecorderService.ACTION_TOGGLE_FACECAM)
 
   override fun setAudioSource(mode: AudioMode) = RecorderService.sendAudio(appContext, mode)
+
+  override val quickTileSupport: QuickTileSupport = when {
+    isTv -> QuickTileSupport.NONE
+    Build.VERSION.SDK_INT >= 33 -> QuickTileSupport.PROMPT
+    else -> QuickTileSupport.MANUAL
+  }
+
+  override val quickTileAdded: StateFlow<Boolean> = TileStatus.also { it.load(appContext) }.added
+
+  override fun requestAddQuickTile() {
+    if (Build.VERSION.SDK_INT < 33) return
+    val sbm = appContext.getSystemService(StatusBarManager::class.java) ?: return
+    try {
+      sbm.requestAddTileService(
+        ComponentName(appContext, QuickTileService::class.java),
+        appContext.getString(R.string.tile_label),
+        Icon.createWithResource(appContext, R.drawable.ic_record),
+        appContext.mainExecutor,
+      ) { result ->
+        when (result) {
+          StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+          StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED,
+          -> {
+            TileStatus.set(appContext, true)
+            RecorderBus.message("\"Record screen\" is now in your quick panel")
+          }
+          StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> RecorderBus.message("The tile was not added")
+          else -> RecorderBus.message("Add it from the quick panel: tap the pencil button, then drag \"Record screen\" up")
+        }
+      }
+    } catch (e: Exception) {
+      RecorderBus.message("Add it from the quick panel: tap the pencil button, then drag \"Record screen\" up")
+    }
+  }
 
   override fun clearMessage() = RecorderBus.update { it.copy(message = null) }
 

@@ -140,6 +140,9 @@ data class PlatformCapabilities(
   val notes: String = "",
 )
 
+/** How the app can put its "Record screen" button in the quick settings panel. */
+enum class QuickTileSupport { NONE, PROMPT, MANUAL }
+
 enum class SessionStatus { IDLE, STARTING, COUNTDOWN, RUNNING, PAUSED, STOPPING, SAVING }
 
 enum class LiveStatus { OFF, CONNECTING, LIVE, RECONNECTING, FAILED }

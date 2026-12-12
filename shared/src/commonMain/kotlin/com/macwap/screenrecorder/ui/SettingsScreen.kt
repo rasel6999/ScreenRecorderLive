@@ -105,6 +105,7 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
             tint = Palette.Violet,
           ) { v -> repo.update { it.copy(facecam = v) } }
         }
+        QuickTileSettingRow(services)
         if (caps.supportsShowTouches) {
           SettingValue("Show taps", "Open", AppIcons.TouchApp, Palette.Green) { services.engine.openShowTouchesSettings() }
         }

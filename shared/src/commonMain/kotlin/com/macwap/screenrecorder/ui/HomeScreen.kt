@@ -142,6 +142,8 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
 
     QuickSettings(settings, caps.supportsOrientation, caps.supportsCountdown, enabled = !state.isActive) { sheet = it }
 
+    if (!state.isActive) QuickTileBanner(services)
+
     AudioCard(services, state, settings)
 
     if (caps.supportsFacecam) FacecamCard(services, state, settings)

@@ -2,10 +2,12 @@ package com.macwap.screenrecorder.data
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.macwap.screenrecorder.model.PlatformCapabilities
+import com.macwap.screenrecorder.model.QuickTileSupport
 import com.macwap.screenrecorder.model.RecorderSettings
 import com.macwap.screenrecorder.model.RecorderState
 import com.macwap.screenrecorder.model.SessionMode
 import com.macwap.screenrecorder.model.VideoItem
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Platform screen capture + encoder. Android uses MediaProjection + RootEncoder, desktop uses FFmpeg. */
@@ -24,7 +26,15 @@ interface RecorderEngine {
   fun toggleFacecam() {}
   /** Switch the audio source while a session runs. */
   fun setAudioSource(mode: com.macwap.screenrecorder.model.AudioMode) {}
+
+  /** Whether the quick settings tile can be added with a system prompt, by hand, or not at all. */
+  val quickTileSupport: QuickTileSupport get() = QuickTileSupport.NONE
+  val quickTileAdded: StateFlow<Boolean> get() = NoQuickTile
+  /** Shows the system "Add tile?" prompt where the platform has one. */
+  fun requestAddQuickTile() {}
 }
+
+private val NoQuickTile = MutableStateFlow(false)
 
 interface VideoLibrary {
   suspend fun list(): List<VideoItem>
