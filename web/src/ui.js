@@ -80,7 +80,8 @@ ${body}
 </html>`;
 }
 
-const ORBS = `<div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>`;
+const CAM_MARK = `<svg class="cam-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l4.6-2.7c.6-.3 1.4.1 1.4.8v6.8c0 .7-.8 1.1-1.4.8l-4.6-2.7"/><circle class="cam-dot" cx="9" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>`;
+const ORBS = `<div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
 
 function themeButton(extra = "") {
   return `<button class="nm-btn round theme-toggle ${extra}" type="button" aria-label="Change theme" title="Theme: light">
@@ -336,7 +337,7 @@ export function loginPage(failed) {
 <div class="corner">${themeButton()}</div>
 <main class="center">
   <form method="post" action="/rasel/login" class="auth nm">
-    <span class="auth-ic mark nm"><img src="/icon.svg" alt="" width="40" height="40"></span>
+    <span class="auth-ic mark">${CAM_MARK}</span>
     <div class="auth-brand"><b>Screen Recorder</b> <span class="grad">Live</span></div>
     <h1>Admin Login</h1>
     ${failed ? `<p class="error" role="alert">That password is not right. Try again.</p>` : ""}
@@ -344,7 +345,7 @@ export function loginPage(failed) {
       <span class="input nm-in">${icon("lock", 18)}<input type="password" name="password" autocomplete="current-password" required autofocus>
         <button class="peek" type="button" aria-label="Show password" data-peek>${icon("eyeOff", 18)}</button></span>
     </label>
-    <button class="nm-btn wide login-btn" type="submit">LOGIN</button>
+    <button class="nm-btn wide login-btn" type="submit"><span>LOGIN</span>${icon("chevron", 18)}</button>
     <a class="pill-link nm" href="/">${icon("back", 16)}Back to website</a>
   </form>
 </main>`,
@@ -452,13 +453,6 @@ code{font:13px ui-monospace,Menlo,monospace;background:var(--bg2);padding:2px 6p
 .eyebrow{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
 
 /* Orbs */
-.orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.orbs i{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,var(--orb1),var(--orb2) 62%,var(--lo));box-shadow:6px 10px 22px var(--lo);animation:float 9s ease-in-out infinite;opacity:.9}
-.orbs i:nth-child(1){width:44px;height:44px;top:4%;left:48%}
-.orbs i:nth-child(2){width:36px;height:36px;top:48%;left:1.5%;animation-delay:-2s}
-.orbs i:nth-child(3){width:38px;height:38px;top:44%;right:2%;animation-delay:-4s}
-.orbs i:nth-child(4){width:42px;height:42px;bottom:3%;left:49%;animation-delay:-6s}
-.orbs i:nth-child(5){width:22px;height:22px;top:22%;right:18%;animation-delay:-3s}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
 main,.footer{position:relative;z-index:1}
 
@@ -696,43 +690,64 @@ main,.footer{position:relative;z-index:1}
   .f1{left:0;top:120px}.f2{right:0}
   .split,.doc,.panel{padding:22px}
   .section{padding-top:56px}
-  .orbs i:nth-child(n+2){display:none}
 }
 
+
 /* ---- Motion ---- */
-.mark{position:relative;display:inline-grid;place-items:center;flex:none}
-.mark::after{content:"";position:absolute;inset:-4px;border-radius:15px;border:2px solid var(--accent);opacity:0;pointer-events:none;animation:wave 3.4s ease-out infinite}
-.auth-ic.mark::after{border-radius:50%;inset:-5px}
-@keyframes wave{0%{opacity:0;transform:scale(.92)}12%{opacity:.45}55%,100%{opacity:0;transform:scale(1.32)}}
-.orbs{inset:26px;overflow:visible}
-.orbs i{animation:circuit 30s linear infinite;transform:translate(-50%,-50%);top:0;left:0}
-.orbs i:nth-child(1){top:auto;left:auto;animation-delay:-2s}
-.orbs i:nth-child(2){top:auto;left:auto;right:auto;animation-delay:-8s}
-.orbs i:nth-child(3){top:auto;left:auto;right:auto;animation-delay:-14s}
-.orbs i:nth-child(4){top:auto;left:auto;bottom:auto;animation-delay:-20s}
-.orbs i:nth-child(5){top:auto;left:auto;right:auto;animation-delay:-26s}
-@keyframes circuit{0%{left:0;top:0}25%{left:100%;top:0}50%{left:100%;top:100%}75%{left:0;top:100%}100%{left:0;top:0}}
-.input{position:relative;border:2px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(110deg,var(--lo) 0%,var(--lo) 30%,var(--accent2) 39%,var(--accent) 44%,#fff 46%,var(--blue) 50%,var(--lo) 62%,var(--lo) 100%) border-box;background-size:100% 100%,240% 100%;animation:glide 5s ease-in-out infinite}
-.input::after{content:"";position:absolute;left:12%;right:12%;bottom:-2px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);transform:scaleX(0);transition:transform .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}
-.input:focus-within::after{transform:scaleX(1)}
-.input:focus-within{color:var(--accent);box-shadow:var(--in),0 0 14px rgba(240,69,59,.18)}
-@keyframes glide{0%,100%{background-position:0 0,0% 50%}50%{background-position:0 0,100% 50%}}
+body{--pearl:clamp(40px,6.2vmin,72px);--track:calc(var(--pearl) / 2 + 6px)}
+.orbs{position:fixed;inset:var(--track);pointer-events:none;z-index:0}
+.orbs i{position:absolute;display:block;width:var(--size);height:var(--size);border-radius:50%;left:var(--x);top:var(--y);transform:translate(-50%,-50%);background:radial-gradient(circle at 30% 22%,#fff 1%,#f6f8fb 16%,#dbe2ec 41%,#b3bfcf 70%,#8e9cb0 90%,#b9c4d2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.47),2px 5px 9px rgba(76,90,110,.2)}
+[data-theme=dark] .orbs i{background:radial-gradient(circle at 30% 22%,#9aa6b8 1%,#5d6779 18%,#353c49 45%,#22272f 75%,#151920 92%,#2a303a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),2px 6px 12px rgba(0,0,0,.45)}
+@media (prefers-color-scheme:dark){[data-theme=auto] .orbs i{background:radial-gradient(circle at 30% 22%,#9aa6b8 1%,#5d6779 18%,#353c49 45%,#22272f 75%,#151920 92%,#2a303a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),2px 6px 12px rgba(0,0,0,.45)}}
+.orbs i:nth-child(1){--size:var(--pearl);--x:12%;--y:0%;--delay:-1s}
+.orbs i:nth-child(2){--size:calc(var(--pearl)*.88);--x:100%;--y:14%;--delay:-8s}
+.orbs i:nth-child(3){--size:calc(var(--pearl)*.97);--x:88%;--y:100%;--delay:-15s}
+.orbs i:nth-child(4){--size:calc(var(--pearl)*.91);--x:0%;--y:86%;--delay:-22s}
+.mark{position:relative;isolation:isolate}
+.mark::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:15px;opacity:0;pointer-events:none}
+.auth-ic.mark{width:64px;height:64px;border-radius:50%;color:var(--accent);background:linear-gradient(145deg,var(--hi),var(--bg2));box-shadow:-5px -5px 12px var(--hi),6px 7px 13px var(--lo)}
+.auth-ic.mark::after{border-radius:50%}
+.cam-mark{width:36px;height:36px}
+.input{position:relative;border:2px solid transparent;background:linear-gradient(145deg,var(--bg2),var(--bg)) padding-box,linear-gradient(110deg,var(--lo) 0%,var(--bg2) 30%,#f2a493 40%,#ff6b5b 45%,#fff1ec 47%,#f0453b 50%,var(--lo) 59%,var(--lo) 100%) border-box;background-size:100% 100%,240% 100%}
+.input:focus-within{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent);box-shadow:var(--in),0 0 12px rgba(255,107,91,.22)}
+.input>svg{transition:transform .24s ease,color .24s ease}
+.input:focus-within>svg{transform:translateY(-1px) scale(1.1)}
 .btn,.nm-btn{position:relative;overflow:hidden}
-.btn::before,.nm-btn::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,255,255,.32),transparent);transform:translateX(-140%) skewX(-20deg)}
-.btn:is(:hover,:focus-visible)::before,.nm-btn:is(:hover,:focus-visible)::before{animation:sheen .65s ease-out}
-@keyframes sheen{100%{transform:translateX(420%) skewX(-20deg)}}
-.auth{animation:card-in .72s cubic-bezier(.16,1,.3,1) both}
-.auth>*,.hero-copy>*{animation:line-in .53s cubic-bezier(.18,.8,.26,1) backwards}
-.auth>:nth-child(2),.hero-copy>:nth-child(2){animation-delay:.11s}
-.auth>:nth-child(3),.hero-copy>:nth-child(3){animation-delay:.18s}
-.auth>:nth-child(4),.hero-copy>:nth-child(4){animation-delay:.25s}
-.auth>:nth-child(5),.hero-copy>:nth-child(5){animation-delay:.32s}
-.auth>:nth-child(n+6),.hero-copy>:nth-child(n+6){animation-delay:.38s}
-.hero .phone{animation:card-in .9s .15s cubic-bezier(.16,1,.3,1) both}
-.cta-band img{animation:lift 3.4s ease-in-out infinite}
-@keyframes card-in{0%{opacity:0;transform:translateY(29px) rotateX(8deg) scale(.97)}100%{opacity:1;transform:none}}
-@keyframes line-in{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
-@keyframes lift{0%,60%,100%{transform:none}28%{transform:translateY(-4px)}}
+.login-btn svg{transition:transform .22s ease-out}
+.login-btn:is(:hover,:focus-visible) svg{transform:translateX(4px)}
+.center{perspective:1100px}
+.auth{transform-origin:50% 54%}
+@media (prefers-reduced-motion:no-preference){
+  .orbs i{animation:edge-travel 28s linear var(--delay) infinite}
+  @keyframes edge-travel{0%,100%{left:0;top:0}25%{left:100%;top:0}50%{left:100%;top:100%}75%{left:0;top:100%}}
+  @supports (offset-path:inset(0 round 30px)){
+    .orbs i{left:0;top:0;transform:none;offset-path:inset(0 round 30px);offset-anchor:center;offset-rotate:0deg;animation-name:pearl-circuit}
+    @keyframes pearl-circuit{from{offset-distance:0%}to{offset-distance:100%}}
+  }
+  .mark::after{animation:signal-wave 3.4s ease-out infinite}
+  .cam-mark,.brand .mark img{animation:signal-lift 3.4s ease-in-out infinite}
+  .cam-dot{transform-origin:9px 12px;animation:rec-dot 1.7s ease-in-out infinite}
+  .input{animation:field-glide 5s ease-in-out infinite}
+  .field:nth-of-type(2n) .input{animation-delay:-2.5s}
+  .auth .field .input{animation:line-in 530ms cubic-bezier(.18,.8,.26,1) backwards,field-glide 5s ease-in-out infinite;animation-delay:.18s,0s}
+  .btn::before,.nm-btn::before{content:"";position:absolute;inset:0;width:35%;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,255,255,.34),transparent);transform:translateX(-140%) skewX(-20deg)}
+  .btn:is(:hover,:focus-visible)::before,.nm-btn:is(:hover,:focus-visible)::before{animation:button-light 650ms ease-out}
+  .auth{animation:card-in 720ms cubic-bezier(.16,1,.3,1) both}
+  .auth>h1,.auth>.field,.auth>button,.auth>a,.auth>.auth-brand,.auth>p{animation:line-in 530ms cubic-bezier(.18,.8,.26,1) backwards}
+  .auth>.auth-brand{animation-delay:70ms}.auth>h1{animation-delay:110ms}.auth>.field{animation-delay:180ms}.auth>button{animation-delay:320ms}.auth>a{animation-delay:360ms}
+  .hero-copy>*{animation:line-in 600ms cubic-bezier(.18,.8,.26,1) backwards}
+  .hero-copy>:nth-child(2){animation-delay:110ms}.hero-copy>:nth-child(3){animation-delay:180ms}.hero-copy>:nth-child(4){animation-delay:250ms}.hero-copy>:nth-child(n+5){animation-delay:320ms}
+  .hero .phone-wrap{perspective:1100px}
+  .hero .phone{animation:card-in 900ms 150ms cubic-bezier(.16,1,.3,1) both}
+  .cta-band img{animation:signal-lift 3.4s ease-in-out infinite}
+  @keyframes card-in{from{opacity:0;transform:translateY(29px) rotateX(8deg) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes line-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes signal-wave{0%{opacity:0;transform:scale(.92)}12%{opacity:.46}55%,100%{opacity:0;transform:scale(1.32)}}
+  @keyframes signal-lift{0%,60%,100%{transform:none}28%{transform:translateY(-2px)}}
+  @keyframes rec-dot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.62);opacity:.55}}
+  @keyframes button-light{to{transform:translateX(420%) skewX(-20deg)}}
+  @keyframes field-glide{0%,100%{background-position:0 0,0% 50%}50%{background-position:0 0,100% 50%}}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 `;
 
