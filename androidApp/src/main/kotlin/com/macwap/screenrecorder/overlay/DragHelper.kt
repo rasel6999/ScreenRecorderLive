@@ -12,6 +12,7 @@ import kotlin.math.abs
 internal fun View.makeDraggable(
   windowManager: WindowManager,
   params: WindowManager.LayoutParams,
+  window: View? = null,
   onTap: () -> Unit,
 ) {
   val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -36,7 +37,7 @@ internal fun View.makeDraggable(
         if (moved) {
           params.x = (startX + dx).toInt()
           params.y = (startY + dy).toInt()
-          runCatching { windowManager.updateViewLayout(view, params) }
+          runCatching { windowManager.updateViewLayout(window ?: view, params) }
         }
       }
       MotionEvent.ACTION_UP -> if (!moved) onTap()

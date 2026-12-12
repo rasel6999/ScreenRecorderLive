@@ -41,6 +41,11 @@
       </intent-filter>
     </activity>
 
+    <activity
+        android:name=".editor.EditorActivity"
+        android:exported="false"
+        android:label="Edit video" />
+
     <service
         android:name=".service.RecorderService"
         android:exported="false"

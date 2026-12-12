@@ -26,6 +26,10 @@ class FloatingControls(private val context: Context, private val listener: Liste
     fun onToggleFacecam()
     fun onToggleMic()
     fun onAudioSource(mode: AudioMode)
+    fun onScreenshot() {}
+    fun onGif() {}
+    fun onDraw() {}
+    fun onChat() {}
   }
 
   private val wm = context.getSystemService(WindowManager::class.java)
@@ -53,6 +57,7 @@ class FloatingControls(private val context: Context, private val listener: Liste
   private val micButton = iconButton(R.drawable.ic_mic, "Microphone") { listener.onToggleMic() }
   private val audioButton = iconButton(R.drawable.ic_volume, "Audio source") { toggleAudioMenu() }
   private val cameraButton = iconButton(R.drawable.ic_camera, "Facecam") { listener.onToggleFacecam() }
+  private val moreButton = iconButton(R.drawable.ic_more, "More tools") { toggleMoreMenu() }
   private val stopButton = iconButton(R.drawable.ic_stop, "Stop", tint = RED) { listener.onStop() }
 
   private val actions = LinearLayout(context).apply {
@@ -64,6 +69,7 @@ class FloatingControls(private val context: Context, private val listener: Liste
     addView(micButton)
     addView(audioButton)
     addView(cameraButton)
+    addView(moreButton)
     addView(stopButton)
   }
 
@@ -71,6 +77,25 @@ class FloatingControls(private val context: Context, private val listener: Liste
     orientation = LinearLayout.VERTICAL
     visibility = View.GONE
     setPadding(0, context.dp(4), 0, context.dp(6))
+  }
+
+  private val moreMenu = LinearLayout(context).apply {
+    orientation = LinearLayout.VERTICAL
+    visibility = View.GONE
+    setPadding(0, context.dp(4), 0, context.dp(6))
+  }
+
+  private val chatRow = menuRow("Live chat on screen") { listener.onChat() }
+
+  private fun menuRow(label: String, onClick: () -> Unit) = TextView(context).apply {
+    text = label
+    textSize = 14f
+    setTextColor(Color.WHITE)
+    setPadding(context.dp(16), context.dp(10), context.dp(16), context.dp(10))
+    setOnClickListener {
+      moreMenu.visibility = View.GONE
+      onClick()
+    }
   }
 
   private val audioRows: Map<AudioMode, TextView> = AudioMode.entries.associateWith { mode ->
@@ -110,6 +135,7 @@ class FloatingControls(private val context: Context, private val listener: Liste
     }
     addView(pill)
     addView(audioMenu)
+    addView(moreMenu)
   }
 
   private var showing = false
@@ -122,6 +148,19 @@ class FloatingControls(private val context: Context, private val listener: Liste
       setPadding(context.dp(16), context.dp(4), context.dp(16), context.dp(4))
     })
     audioRows.values.forEach { audioMenu.addView(it) }
+    moreMenu.addView(menuRow("Take screenshot") { listener.onScreenshot() })
+    moreMenu.addView(menuRow("Make GIF (5 seconds)") { listener.onGif() })
+    moreMenu.addView(menuRow("Draw on screen") { listener.onDraw() })
+    moreMenu.addView(chatRow)
+  }
+
+  /** Hides the bubble for a moment, for example while a screenshot is taken. */
+  fun setHidden(hidden: Boolean) {
+    root.visibility = if (hidden) View.INVISIBLE else View.VISIBLE
+  }
+
+  fun setChatAvailable(available: Boolean) {
+    chatRow.visibility = if (available) View.VISIBLE else View.GONE
   }
 
   fun show(allowPause: Boolean, allowCamera: Boolean, allowAudio: Boolean, audio: AudioMode) {
@@ -133,7 +172,10 @@ class FloatingControls(private val context: Context, private val listener: Liste
     root.makeDraggable(wm, params) {
       val open = actions.visibility != View.VISIBLE
       actions.visibility = if (open) View.VISIBLE else View.GONE
-      if (!open) audioMenu.visibility = View.GONE
+      if (!open) {
+        audioMenu.visibility = View.GONE
+        moreMenu.visibility = View.GONE
+      }
     }
     runCatching { wm.addView(root, params) }.onSuccess { showing = true }
   }
@@ -176,7 +218,13 @@ class FloatingControls(private val context: Context, private val listener: Liste
   }
 
   private fun toggleAudioMenu() {
+    moreMenu.visibility = View.GONE
     audioMenu.visibility = if (audioMenu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+  }
+
+  private fun toggleMoreMenu() {
+    audioMenu.visibility = View.GONE
+    moreMenu.visibility = if (moreMenu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
   }
 
   private fun divider() = View(context).apply {

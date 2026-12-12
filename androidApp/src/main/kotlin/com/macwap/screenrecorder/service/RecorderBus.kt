@@ -16,5 +16,6 @@ object RecorderBus {
   fun message(text: String) = _state.update { it.copy(message = text) }
 
   /** Back to idle, keeping the saved counter and any pending message. */
-  fun reset() = _state.update { RecorderState(savedCount = it.savedCount, message = it.message) }
+  fun reset(screenReady: Boolean = false) =
+    _state.update { RecorderState(savedCount = it.savedCount, message = it.message, screenReady = screenReady) }
 }

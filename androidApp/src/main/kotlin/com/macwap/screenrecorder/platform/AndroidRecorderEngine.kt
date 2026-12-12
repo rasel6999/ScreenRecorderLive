@@ -15,6 +15,7 @@ import android.content.res.Configuration
 import android.provider.Settings
 import com.macwap.screenrecorder.data.RecorderEngine
 import com.macwap.screenrecorder.model.AudioMode
+import com.macwap.screenrecorder.model.ImageTarget
 import com.macwap.screenrecorder.model.PlatformCapabilities
 import com.macwap.screenrecorder.model.RecorderSettings
 import com.macwap.screenrecorder.model.RecorderState
@@ -35,7 +36,7 @@ import kotlinx.coroutines.withContext
 class AndroidRecorderEngine(
   context: Context,
   private val requestStart: (SessionMode, RecorderSettings) -> Unit,
-  private val pickImage: () -> Unit = {},
+  private val pickImage: (ImageTarget) -> Unit = {},
 ) : RecorderEngine {
   private val appContext = context.applicationContext
 
@@ -55,6 +56,9 @@ class AndroidRecorderEngine(
     supportsLiveAudioControls = true,
     supportsHevc = Codecs.hasHevcEncoder,
     supportsImagePick = !isTv,
+    supportsScreenTools = !isTv,
+    supportsMultiStream = true,
+    supportsChatOverlay = !isTv,
     notes = if (isTv) {
       "Some TV boxes block screen capture or internal audio. Apps with DRM (Netflix and similar) record as a black screen."
     } else {
@@ -110,7 +114,9 @@ class AndroidRecorderEngine(
     }
   }
 
-  override fun pickFacecamImage() = pickImage()
+  override fun pickImage(target: ImageTarget) = pickImage.invoke(target)
+
+  override fun releaseScreen() = RecorderService.send(appContext, RecorderService.ACTION_CLOSE_READY)
 
   override suspend fun loadImage(path: String): ImageBitmap? = withContext(Dispatchers.IO) {
     runCatching {

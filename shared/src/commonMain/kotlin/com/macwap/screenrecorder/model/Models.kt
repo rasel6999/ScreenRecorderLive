@@ -28,6 +28,19 @@ enum class FileSize(val label: String, val detail: String, val factor: Double) {
   HIGH("High", "Best quality, biggest file", 1.0),
 }
 
+/** Where a picture picked from the gallery is used. */
+enum class ImageTarget { FACECAM, WATERMARK }
+
+enum class WatermarkPosition(val label: String) {
+  TOP_LEFT("Top left"),
+  TOP_RIGHT("Top right"),
+  BOTTOM_LEFT("Bottom left"),
+  BOTTOM_RIGHT("Bottom right"),
+}
+
+/** Logo width as a percent of the video width. */
+enum class WatermarkSize(val label: String, val percent: Int) { SMALL("Small", 14), MEDIUM("Medium", 22), LARGE("Large", 32) }
+
 enum class FacecamShape(val label: String) { CIRCLE("Circle"), ROUNDED("Rounded"), SQUARE("Square") }
 
 enum class FacecamSize(val label: String, val dp: Int) { SMALL("S", 96), MEDIUM("M", 132), LARGE("L", 180) }
@@ -88,8 +101,24 @@ data class RecorderSettings(
   val facecamImage: String = "",
   val fullScreenAspect: Boolean = true,
   val watermark: String = "",
+  /** Path of a logo picture drawn on the video. */
+  val watermarkImage: String = "",
+  val watermarkPosition: WatermarkPosition = WatermarkPosition.BOTTOM_RIGHT,
+  /** 0 to 100. */
+  val watermarkOpacity: Int = 80,
+  val watermarkSize: WatermarkSize = WatermarkSize.MEDIUM,
+  /** Keep screen access after a recording, so the next one starts without asking again. */
+  val keepScreenReady: Boolean = true,
+  /** Shake the phone to stop. Off unless turned on in Settings. */
+  val shakeToStop: Boolean = false,
   val recordWhileLive: Boolean = false,
   val livePlatform: LivePlatform = LivePlatform.YOUTUBE,
+  /** Platforms that get the same live at the same time as [livePlatform]. */
+  val extraPlatforms: Set<LivePlatform> = emptySet(),
+  /** Show the YouTube live chat on screen, so it is in the video too. */
+  val chatOverlay: Boolean = false,
+  /** Link or ID of the YouTube live video, for the chat overlay. */
+  val youtubeChatLink: String = "",
   val youtubeServer: String = LivePlatform.YOUTUBE.defaultServer,
   val youtubeKey: String = "",
   val facebookServer: String = LivePlatform.FACEBOOK.defaultServer,
@@ -144,6 +173,24 @@ data class RecorderSettings(
     LivePlatform.CUSTOM -> copy(customKey = value)
   }
 
+  /** Extra platforms that have a full address and are not the main one. */
+  fun readyExtraPlatforms(): List<LivePlatform> =
+    extraPlatforms.filter { it != livePlatform && liveUrl(it) != null }
+
+  /** The YouTube video ID taken from [youtubeChatLink], or null. */
+  fun youtubeChatVideoId(): String? {
+    val t = youtubeChatLink.trim()
+    if (t.isEmpty()) return null
+    val patterns = listOf(
+      Regex("[?&]v=([A-Za-z0-9_-]{11})"),
+      Regex("youtu\\.be/([A-Za-z0-9_-]{11})"),
+      Regex("/(?:live|shorts|embed)/([A-Za-z0-9_-]{11})"),
+      Regex("^([A-Za-z0-9_-]{11})$"),
+    )
+    for (p in patterns) p.find(t)?.let { return it.groupValues[1] }
+    return null
+  }
+
   /** Full ingest URL for the selected platform, or null when it is incomplete. */
   fun liveUrl(platform: LivePlatform = livePlatform): String? {
     val server = serverFor(platform).trim()
@@ -169,6 +216,11 @@ data class PlatformCapabilities(
   val supportsHevc: Boolean = false,
   /** A picture from the gallery can be picked as the facecam background. */
   val supportsImagePick: Boolean = false,
+  /** Drawing, screenshots, GIFs, shake to stop and keeping screen access between recordings. */
+  val supportsScreenTools: Boolean = false,
+  /** Live on more than one platform at the same time. */
+  val supportsMultiStream: Boolean = false,
+  val supportsChatOverlay: Boolean = false,
   val notes: String = "",
 )
 
@@ -191,6 +243,8 @@ data class RecorderState(
   val micMuted: Boolean = false,
   val facecamOn: Boolean = false,
   val audioMode: AudioMode? = null,
+  /** Screen access is still held after a recording, so the next one starts at once. */
+  val screenReady: Boolean = false,
   /** Increases every time a video is saved, so lists can refresh. */
   val savedCount: Int = 0,
   val message: String? = null,

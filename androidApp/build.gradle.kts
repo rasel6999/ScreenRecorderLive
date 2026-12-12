@@ -13,8 +13,8 @@ android {
     applicationId = "com.macwap.screenrecorder"
     minSdk = libs.versions.android.minSdk.get().toInt()
     targetSdk = libs.versions.android.targetSdk.get().toInt()
-    versionCode = 4
-    versionName = "1.3.0"
+    versionCode = 5
+    versionName = "1.4.0"
   }
   buildFeatures {
     buildConfig = true
@@ -57,4 +57,5 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.bundles.camerax)
   implementation(libs.mlkit.segmentation)
+  implementation(libs.bundles.media3)
 }

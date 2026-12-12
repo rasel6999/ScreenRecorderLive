@@ -33,8 +33,10 @@ interface RecorderEngine {
   /** Shows the system "Add tile?" prompt where the platform has one. */
   fun requestAddQuickTile() {}
 
-  /** Opens the gallery to pick a facecam background picture. The result is saved into settings. */
-  fun pickFacecamImage() {}
+  /** Opens the gallery to pick a picture for the facecam background or the logo. The result is saved into settings. */
+  fun pickImage(target: com.macwap.screenrecorder.model.ImageTarget) {}
+  /** Gives up the kept screen access, so the "screen shared" sign goes away. */
+  fun releaseScreen() {}
   /** Loads a small preview of a picture saved on this device. */
   suspend fun loadImage(path: String): ImageBitmap? = null
 }
@@ -49,6 +51,9 @@ interface VideoLibrary {
   suspend fun delete(item: VideoItem): Boolean
   fun openFolder()
   val folderDescription: String
+  /** Whether [edit] opens a video editor on this platform. */
+  val canEdit: Boolean get() = false
+  fun edit(item: VideoItem) {}
 }
 
 /** Tiny key-value storage so settings code can stay in common. */

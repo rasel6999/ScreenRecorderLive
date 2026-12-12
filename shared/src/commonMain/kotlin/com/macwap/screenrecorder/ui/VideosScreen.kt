@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
@@ -201,6 +202,7 @@ private fun VideoCard(item: VideoItem, library: VideoLibrary, onDelete: () -> Un
           overflow = TextOverflow.Ellipsis,
           modifier = Modifier.weight(1f),
         )
+        if (library.canEdit) SmallIcon(Icons.Filled.Edit, "Edit") { library.edit(item) }
         SmallIcon(Icons.Filled.Share, "Share") { library.share(item) }
         SmallIcon(Icons.Filled.Delete, "Delete") { onDelete() }
       }

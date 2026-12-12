@@ -108,6 +108,14 @@ class AndroidVideoLibrary(
     }
   }
 
+  override val canEdit: Boolean = true
+
+  override fun edit(item: VideoItem) {
+    val ctx = activityProvider() ?: appContext
+    runCatching { com.macwap.screenrecorder.editor.EditorActivity.start(ctx, uriOf(item)) }
+      .onFailure { Log.w(TAG, "Editor failed", it) }
+  }
+
   override fun openFolder() {
     launch(Intent(Intent.ACTION_VIEW).setDataAndType(collection, "video/*"))
   }

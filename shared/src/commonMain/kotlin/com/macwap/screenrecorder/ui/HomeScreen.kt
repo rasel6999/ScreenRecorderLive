@@ -94,6 +94,28 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
     Spacer(Modifier.height(6.dp))
     Header(state)
 
+    if (state.screenReady && !state.isActive) {
+      GlassCard(padding = 12.dp) {
+        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+          IconBadge(AppIcons.Visibility, Palette.Green, 34.dp)
+          Spacer(Modifier.width(10.dp))
+          Text(
+            "Ready: the next recording starts without asking",
+            color = Palette.Text,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f),
+          )
+          Text(
+            "Release",
+            color = Palette.Accent,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { services.engine.releaseScreen() }.padding(8.dp),
+          )
+        }
+      }
+    }
+
     if (state.isActive) {
       SessionPanel(services, state, settings)
     } else {
@@ -592,6 +614,58 @@ private fun LiveCard(services: AppServices, settings: RecorderSettings) {
           fontWeight = FontWeight.SemiBold,
           modifier = Modifier.padding(top = 8.dp).clickable { showServer = !showServer },
         )
+      }
+      val caps = services.engine.capabilities
+      if (caps.supportsMultiStream) {
+        Spacer(Modifier.height(10.dp))
+        Text("Go live on more at once", color = Palette.Text, fontWeight = FontWeight.SemiBold)
+        LivePlatform.entries.filter { it != platform }.forEach { other ->
+          val ready = settings.liveUrl(other) != null
+          SettingSwitch(
+            "Also live on ${other.label}",
+            ready && other in settings.extraPlatforms,
+            subtitle = if (ready) "Same video to both. It needs about twice the upload speed." else "Tap ${if (other == LivePlatform.CUSTOM) "Custom" else other.label} above and add its stream key first",
+            icon = AppIcons.Live,
+            tint = brandColor(other),
+          ) { on ->
+            if (!ready) {
+              services.settings.update { it.copy(livePlatform = other) }
+            } else {
+              services.settings.update {
+                it.copy(extraPlatforms = if (on) it.extraPlatforms + other else it.extraPlatforms - other)
+              }
+            }
+          }
+        }
+      }
+      if (caps.supportsChatOverlay) {
+        Spacer(Modifier.height(10.dp))
+        SettingSwitch(
+          "Show YouTube chat on screen",
+          settings.chatOverlay,
+          subtitle = "A small chat window that viewers see in the live too",
+          icon = AppIcons.Visibility,
+          tint = Palette.YouTube,
+        ) { v -> services.settings.update { it.copy(chatOverlay = v) } }
+        if (settings.chatOverlay) {
+          OutlinedTextField(
+            value = settings.youtubeChatLink,
+            onValueChange = { v -> services.settings.update { it.copy(youtubeChatLink = v.trim()) } },
+            label = { Text("YouTube live link or video ID") },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = fieldColors,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+          )
+          Text(
+            if (settings.youtubeChatVideoId() != null) "Chat opens when you go live. You can also open it from the bubble."
+            else "Copy the link of your live from YouTube Studio (Share button) and paste it here.",
+            color = Palette.TextDim,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 6.dp),
+          )
+        }
       }
       Spacer(Modifier.height(6.dp))
       SettingSwitch(

@@ -8,6 +8,8 @@ import com.macwap.screenrecorder.model.FileSize
 import com.macwap.screenrecorder.model.LivePlatform
 import com.macwap.screenrecorder.model.RecorderSettings
 import com.macwap.screenrecorder.model.VideoOrientation
+import com.macwap.screenrecorder.model.WatermarkPosition
+import com.macwap.screenrecorder.model.WatermarkSize
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +54,17 @@ class SettingsRepository(private val store: KeyValueStore) {
       facecamImage = store.getString(K_FC_IMAGE, d.facecamImage),
       fullScreenAspect = store.getBoolean(K_FULL, d.fullScreenAspect),
       watermark = store.getString(K_WATERMARK, d.watermark),
+      watermarkImage = store.getString(K_WM_IMAGE, d.watermarkImage),
+      watermarkPosition = enumOr(store.getString(K_WM_POS, d.watermarkPosition.name), d.watermarkPosition),
+      watermarkOpacity = store.getInt(K_WM_OPACITY, d.watermarkOpacity),
+      watermarkSize = enumOr(store.getString(K_WM_SIZE, d.watermarkSize.name), d.watermarkSize),
+      keepScreenReady = store.getBoolean(K_KEEP_READY, d.keepScreenReady),
+      shakeToStop = store.getBoolean(K_SHAKE, d.shakeToStop),
+      extraPlatforms = store.getString(K_EXTRA, "").split(',').mapNotNull { n ->
+        LivePlatform.entries.firstOrNull { it.name == n }
+      }.toSet(),
+      chatOverlay = store.getBoolean(K_CHAT, d.chatOverlay),
+      youtubeChatLink = store.getString(K_CHAT_LINK, d.youtubeChatLink),
       recordWhileLive = store.getBoolean(K_REC_LIVE, d.recordWhileLive),
       livePlatform = enumOr(store.getString(K_PLATFORM, d.livePlatform.name), d.livePlatform),
       youtubeServer = store.getString(K_YT_SERVER, d.youtubeServer),
@@ -83,6 +96,15 @@ class SettingsRepository(private val store: KeyValueStore) {
     store.putString(K_FC_IMAGE, s.facecamImage)
     store.putBoolean(K_FULL, s.fullScreenAspect)
     store.putString(K_WATERMARK, s.watermark)
+    store.putString(K_WM_IMAGE, s.watermarkImage)
+    store.putString(K_WM_POS, s.watermarkPosition.name)
+    store.putInt(K_WM_OPACITY, s.watermarkOpacity)
+    store.putString(K_WM_SIZE, s.watermarkSize.name)
+    store.putBoolean(K_KEEP_READY, s.keepScreenReady)
+    store.putBoolean(K_SHAKE, s.shakeToStop)
+    store.putString(K_EXTRA, s.extraPlatforms.joinToString(",") { it.name })
+    store.putBoolean(K_CHAT, s.chatOverlay)
+    store.putString(K_CHAT_LINK, s.youtubeChatLink)
     store.putBoolean(K_REC_LIVE, s.recordWhileLive)
     store.putString(K_PLATFORM, s.livePlatform.name)
     store.putString(K_YT_SERVER, s.youtubeServer)
@@ -116,6 +138,15 @@ class SettingsRepository(private val store: KeyValueStore) {
     const val K_FC_BORDER = "facecam_border"
     const val K_FULL = "full_screen_aspect"
     const val K_WATERMARK = "watermark"
+    const val K_WM_IMAGE = "watermark_image"
+    const val K_WM_POS = "watermark_position"
+    const val K_WM_OPACITY = "watermark_opacity"
+    const val K_WM_SIZE = "watermark_size"
+    const val K_KEEP_READY = "keep_screen_ready"
+    const val K_SHAKE = "shake_to_stop"
+    const val K_EXTRA = "extra_platforms"
+    const val K_CHAT = "chat_overlay"
+    const val K_CHAT_LINK = "youtube_chat_link"
     const val K_REC_LIVE = "record_while_live"
     const val K_PLATFORM = "live_platform"
     const val K_YT_SERVER = "yt_server"

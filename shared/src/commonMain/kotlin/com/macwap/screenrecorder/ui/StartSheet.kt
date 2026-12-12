@@ -253,7 +253,7 @@ fun FacecamBackgroundPicker(services: AppServices, s: RecorderSettings) {
     options.forEach { bg ->
       BackgroundSwatch(bg, s.facecamColor, selected = s.facecamBackground == bg, image = preview) {
         if (bg == FacecamBackground.IMAGE && s.facecamImage.isBlank()) {
-          services.engine.pickFacecamImage()
+          services.engine.pickImage(com.macwap.screenrecorder.model.ImageTarget.FACECAM)
         } else {
           repo.update { it.copy(facecamBackground = bg) }
         }
@@ -275,7 +275,7 @@ fun FacecamBackgroundPicker(services: AppServices, s: RecorderSettings) {
   }
   if (s.facecamBackground == FacecamBackground.IMAGE) {
     Row(
-      Modifier.padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).clickable { services.engine.pickFacecamImage() }
+      Modifier.padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).clickable { services.engine.pickImage(com.macwap.screenrecorder.model.ImageTarget.FACECAM) }
         .padding(vertical = 6.dp, horizontal = 4.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {

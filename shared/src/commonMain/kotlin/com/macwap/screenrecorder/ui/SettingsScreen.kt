@@ -30,8 +30,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.macwap.screenrecorder.data.AppServices
 import com.macwap.screenrecorder.model.VideoOrientation
+import com.macwap.screenrecorder.model.WatermarkPosition
+import com.macwap.screenrecorder.model.WatermarkSize
+import com.macwap.screenrecorder.model.ImageTarget
+import com.macwap.screenrecorder.model.RecorderSettings
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.LaunchedEffect
 
-private enum class SettingsSheet { RESOLUTION, FPS, BITRATE, ORIENTATION, COUNTDOWN, SIZE }
+private enum class SettingsSheet { RESOLUTION, FPS, BITRATE, ORIENTATION, COUNTDOWN, SIZE, WM_POSITION }
 
 @Composable
 fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
@@ -118,6 +135,25 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
           icon = AppIcons.Videocam,
           tint = Palette.Accent,
         ) { v -> repo.update { it.copy(askBeforeStart = v) } }
+        if (caps.supportsScreenTools) {
+          SettingSwitch(
+            "Stay ready after recording",
+            s.keepScreenReady,
+            subtitle = "Keeps screen access, so the next recording starts without asking again. Android shows a screen sharing sign while it is kept.",
+            icon = AppIcons.Visibility,
+            tint = Palette.Green,
+          ) { v ->
+            repo.update { it.copy(keepScreenReady = v) }
+            if (!v) services.engine.releaseScreen()
+          }
+          SettingSwitch(
+            "Shake to stop",
+            s.shakeToStop,
+            subtitle = "Shake the phone firmly to stop recording",
+            icon = AppIcons.Stop,
+            tint = Palette.Accent,
+          ) { v -> repo.update { it.copy(shakeToStop = v) } }
+        }
         QuickTileSettingRow(services)
         if (caps.supportsShowTouches) {
           SettingValue("Show taps", "Open", AppIcons.TouchApp, Palette.Green) { services.engine.openShowTouchesSettings() }
@@ -143,6 +179,18 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
           ),
           modifier = Modifier.fillMaxWidth(),
         )
+        if (caps.supportsImagePick) {
+          Spacer(Modifier.height(10.dp))
+          WatermarkLogoRow(services, s)
+        }
+        if (s.watermark.isNotBlank() || s.watermarkImage.isNotBlank()) {
+          Spacer(Modifier.height(8.dp))
+          SettingValue("Position", s.watermarkPosition.label, AppIcons.Hd, Palette.AccentEnd) { sheet = SettingsSheet.WM_POSITION }
+          Text("Size", color = Palette.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+          Segmented(WatermarkSize.entries, s.watermarkSize, { it.label }) { v -> repo.update { it.copy(watermarkSize = v) } }
+          Text("Opacity", color = Palette.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+          Segmented(listOf(40, 60, 80, 100), s.watermarkOpacity, { "$it%" }) { v -> repo.update { it.copy(watermarkOpacity = v) } }
+        }
       }
     }
 
@@ -195,6 +243,14 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
     SettingsSheet.SIZE -> PickerSheet("File size", "Smaller files save space but lose a little sharpness", onDismiss = { sheet = null }) {
       FileSizeChoices(services, s)
     }
+    SettingsSheet.WM_POSITION -> PickerSheet("Watermark position", onDismiss = { sheet = null }) {
+      WatermarkPosition.entries.forEach { p ->
+        ChoiceRow(p.label, s.watermarkPosition == p, icon = AppIcons.Hd, tint = Palette.AccentEnd) {
+          repo.update { it.copy(watermarkPosition = p) }
+          sheet = null
+        }
+      }
+    }
     SettingsSheet.ORIENTATION -> PickerSheet("Orientation", onDismiss = { sheet = null }) {
       VideoOrientation.entries.forEach { o ->
         ChoiceRow(o.label, s.orientation == o, icon = AppIcons.ScreenRotation, tint = Color(0xFF38BDF8)) {
@@ -212,5 +268,45 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
       }
     }
     null -> Unit
+  }
+}
+
+@Composable
+private fun WatermarkLogoRow(services: AppServices, s: RecorderSettings) {
+  var preview by remember { mutableStateOf<ImageBitmap?>(null) }
+  LaunchedEffect(s.watermarkImage) {
+    preview = if (s.watermarkImage.isBlank()) null else services.engine.loadImage(s.watermarkImage)
+  }
+  Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    Box(
+      Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Palette.SurfaceHigh)
+        .clickable { services.engine.pickImage(ImageTarget.WATERMARK) },
+      contentAlignment = Alignment.Center,
+    ) {
+      val img = preview
+      if (img != null) {
+        Image(img, contentDescription = "Logo", contentScale = ContentScale.Fit, modifier = Modifier.size(48.dp))
+      } else {
+        androidx.compose.material3.Icon(Icons.Filled.Star, null, tint = Palette.TextDim)
+      }
+    }
+    Spacer(Modifier.width(12.dp))
+    Column(Modifier.weight(1f)) {
+      Text("Logo", color = Palette.Text, fontWeight = FontWeight.Medium)
+      Text(
+        if (s.watermarkImage.isBlank()) "Add your shop logo from the gallery. PNG with a clear background looks best." else "Shown on every recording and live",
+        color = Palette.TextDim,
+        fontSize = 12.sp,
+      )
+    }
+    Text(
+      if (s.watermarkImage.isBlank()) "Add" else "Remove",
+      color = Palette.Accent,
+      fontWeight = FontWeight.SemiBold,
+      modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+        if (s.watermarkImage.isBlank()) services.engine.pickImage(ImageTarget.WATERMARK)
+        else services.settings.update { it.copy(watermarkImage = "") }
+      }.padding(8.dp),
+    )
   }
 }

@@ -27,12 +27,19 @@ These links always point to the newest build.
 - File size presets (Small, Medium, High) with an estimate per minute. Recordings use H.265 when the phone has it, H.264 otherwise
 - Facecam backgrounds: default, remove background, blur, solid colour, gradient, or a picture from the gallery (ML Kit selfie segmentation). Circle, rounded or square shape, three sizes, mirror and border options
 - Countdown before recording starts
-- Text watermark
+- Watermark with text and/or a logo from the gallery, four corner positions, three sizes and opacity
+- Stay ready after a recording: screen access is kept, so the next recording starts without the permission prompt (turn off in Settings)
+- Video editor: keep or remove a part, change speed (0.5x to 2x), join more clips, saved as a new video (Media3 Transformer)
+- Draw on the screen while recording, from the bubble's More menu
+- Screenshot and 5 second GIF from the bubble, saved in Pictures/ScreenRecorderLive
+- Shake to stop (off by default, turn on in Settings)
 - Notification controls and a Quick Settings tile
 - Portrait or landscape, with an option to match the screen shape
 - Video list with thumbnails: play, share, delete
 - **Live streaming** to YouTube, Facebook or a custom RTMP/RTMPS/SRT server with just the server URL and stream key, with automatic reconnect and adaptive bitrate
 - Go live and save a recording at the same time
+- Go live on YouTube and Facebook (and a custom RTMP server) at the same time from one encoder
+- YouTube live chat in a floating window on screen, so viewers see it too (uses YouTube's chat page, no API key)
 
 **Windows, macOS, Linux**
 - Record the whole screen to MP4 with the bundled FFmpeg (libx264)
@@ -84,6 +91,9 @@ Requirements: JDK 17 or newer, Android SDK (compile SDK 37).
 
 - Apps that block capture (Netflix, banking apps and similar) record as a black screen. Some apps also block internal audio.
 - Some Android TV boxes do not allow screen capture.
+- Going live on two platforms needs about twice the upload speed.
+- Facebook live chat needs a Facebook developer app and token, so only the YouTube chat is shown for now.
+- While screen access is kept, Android shows its screen sharing sign. Android 14 and newer still ask once per kept session.
 - Desktop: no pause yet; Linux needs an X11 session (not Wayland); macOS needs Screen Recording permission.
 - Before publishing on Google Play, replace the debug signing key with your own keystore.
 

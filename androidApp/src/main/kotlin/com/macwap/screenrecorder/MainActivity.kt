@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.macwap.screenrecorder.model.FacecamBackground
+import com.macwap.screenrecorder.model.ImageTarget
 import java.io.File
 import androidx.core.content.ContextCompat
 import com.macwap.screenrecorder.data.AppServices
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
   private lateinit var settingsRepo: SettingsRepository
   private lateinit var services: AppServices
   private var pendingMode: SessionMode? = null
+  private var imageTarget = ImageTarget.FACECAM
 
   private val permissionLauncher = registerForActivityResult(
     ActivityResultContracts.RequestMultiplePermissions(),
@@ -76,11 +78,12 @@ class MainActivity : ComponentActivity() {
   }
 
   private val imagePicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-    if (uri != null) saveFacecamImage(uri)
+    if (uri != null) saveImage(uri, imageTarget)
   }
 
   /** Copies the picked picture into app storage, scaled down, so it keeps working later. */
-  private fun saveFacecamImage(uri: Uri) {
+  private fun saveImage(uri: Uri, target: ImageTarget) {
+    val prefix = if (target == ImageTarget.WATERMARK) "watermark" else "facecam_bg"
     Thread {
       val path = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -91,9 +94,13 @@ class MainActivity : ComponentActivity() {
           BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return@runCatching null
         // A new name each time, so screens showing the old picture refresh.
-        filesDir.listFiles { f -> f.name.startsWith("facecam_bg") }?.forEach { it.delete() }
-        val file = File(filesDir, "facecam_bg_${System.currentTimeMillis()}.jpg")
-        file.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        filesDir.listFiles { f -> f.name.startsWith(prefix) }?.forEach { it.delete() }
+        // Logos keep their see-through parts, so they are saved as PNG.
+        val png = target == ImageTarget.WATERMARK
+        val file = File(filesDir, "${prefix}_${System.currentTimeMillis()}.${if (png) "png" else "jpg"}")
+        file.outputStream().use {
+          bmp.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 90, it)
+        }
         bmp.recycle()
         file.absolutePath
       }.getOrNull()
@@ -101,13 +108,18 @@ class MainActivity : ComponentActivity() {
         if (path == null) {
           RecorderBus.message("Could not open that picture")
         } else {
-          settingsRepo.update { it.copy(facecamImage = path, facecamBackground = FacecamBackground.IMAGE) }
+          if (target == ImageTarget.WATERMARK) {
+            settingsRepo.update { it.copy(watermarkImage = path) }
+          } else {
+            settingsRepo.update { it.copy(facecamImage = path, facecamBackground = FacecamBackground.IMAGE) }
+          }
         }
       }
     }.start()
   }
 
-  private fun pickFacecamImage() {
+  private fun pickImage(target: ImageTarget) {
+    imageTarget = target
     runCatching {
       imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }.onFailure { RecorderBus.message("No photo picker on this device") }
@@ -125,7 +137,7 @@ class MainActivity : ComponentActivity() {
       engine = AndroidRecorderEngine(
         this,
         requestStart = { mode, settings -> startFlow(mode, settings) },
-        pickImage = { pickFacecamImage() },
+        pickImage = { target -> pickImage(target) },
       ),
       settings = settingsRepo,
       library = AndroidVideoLibrary(this) { current.get() },
@@ -158,7 +170,7 @@ class MainActivity : ComponentActivity() {
   }
 
   private fun startFlow(mode: SessionMode, settings: RecorderSettings) {
-    if (RecorderBus.state.value.isActive || RecorderService.isRunning) {
+    if (RecorderBus.state.value.isActive || (RecorderService.isRunning && !RecorderService.isReady)) {
       RecorderBus.message("A recording is already running")
       return
     }
@@ -200,9 +212,24 @@ class MainActivity : ComponentActivity() {
   }
 
   private fun requestCapture(mode: SessionMode) {
+    // Screen access kept from the last recording: start straight away, no prompt.
+    if (RecorderService.canReuse(settingsRepo.current, mode)) {
+      pendingMode = null
+      RecorderService.startReady(this)
+      moveTaskToBack(true)
+      return
+    }
     pendingMode = mode
     val mpm = getSystemService(MediaProjectionManager::class.java)
-    runCatching { captureLauncher.launch(mpm.createScreenCaptureIntent()) }
+    // Android 14 and newer: choose the whole screen for the user, so it is one tap.
+    val captureIntent = if (Build.VERSION.SDK_INT >= 34) {
+      runCatching {
+        mpm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay())
+      }.getOrElse { mpm.createScreenCaptureIntent() }
+    } else {
+      mpm.createScreenCaptureIntent()
+    }
+    runCatching { captureLauncher.launch(captureIntent) }
       .onFailure {
         pendingMode = null
         RecorderBus.message("This device does not allow screen capture")
