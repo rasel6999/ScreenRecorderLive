@@ -3,6 +3,17 @@
 A screen recorder with live streaming to YouTube, Facebook or any RTMP server.
 Written in Kotlin Multiplatform: one Compose UI and one settings model, shared by Android, Android TV, Windows, macOS and Linux.
 
+## Download
+
+Sign in to GitHub first (this repository is private), then tap:
+
+- **Android phone / TV:** [ScreenRecorderLive.apk](https://github.com/rasel6999/ScreenRecorderLive/releases/latest/download/ScreenRecorderLive.apk)
+- **Windows:** [ScreenRecorderLive-1.0.0.msi](https://github.com/rasel6999/ScreenRecorderLive/releases/latest/download/ScreenRecorderLive-1.0.0.msi)
+- **macOS:** [ScreenRecorderLive-1.0.0.dmg](https://github.com/rasel6999/ScreenRecorderLive/releases/latest/download/ScreenRecorderLive-1.0.0.dmg)
+- **Linux:** [screenrecorderlive_1.0.0_amd64.deb](https://github.com/rasel6999/ScreenRecorderLive/releases/latest/download/screenrecorderlive_1.0.0_amd64.deb)
+
+These links always point to the newest build.
+
 ## Features
 
 **Android and Android TV**
@@ -49,11 +60,11 @@ desktopApp/   Windows / macOS / Linux: FFmpeg capture and streaming
 
 ## Build
 
-GitHub Actions builds everything on every push to `main` and publishes the files on the **Releases** page as "Build N":
+GitHub Actions builds everything on every push to `main` and publishes the files on the **Releases** page as "Build N" (the newest one is marked Latest):
 - `ScreenRecorderLive.apk`: install this on the phone or TV (signed with the debug key so it installs directly)
 - `.msi`, `.dmg`, `.deb`: desktop installers for Windows, macOS and Linux
 
-Push a tag like `v1.0.0` to make a normal (non-test) release.
+Push a tag like `v1.0.0` to make a named release.
 
 Local build:
 
