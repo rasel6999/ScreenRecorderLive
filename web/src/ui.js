@@ -34,7 +34,17 @@ const I = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  windows: '<path d="M4 6.5 10.5 5.6v5.9H4zM12 5.4 20 4.3v7.2h-8zM4 13h6.5v5.9L4 18zM12 13h8v6.7l-8-1.1z" fill="currentColor" stroke="none"/>',
+  apple: '<path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3.1.7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.2 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z" fill="currentColor" stroke="none"/>',
+  linux: '<path d="M12 3c-2.2 0-3.3 1.8-3.3 4.2 0 1.5.4 2.4-.6 4C6.8 13.2 5.5 15.4 6 18c-1 .4-1.6 1.2-1 2 .7.9 2.6.4 3.8 1 1.4.7 3.3.7 4.4 0 1.2-.6 3.1-.1 3.8-1 .6-.8 0-1.6-1-2 .5-2.6-.8-4.8-2.1-6.8-1-1.6-.6-2.5-.6-4C13.3 4.8 14.2 3 12 3z"/><circle cx="10.6" cy="7.4" r=".7" fill="currentColor"/><circle cx="13.4" cy="7.4" r=".7" fill="currentColor"/>',
+  android: '<path d="M6 10h12v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM6.5 9a5.5 5.5 0 0 1 11 0zM8 4.5l1.3 2M16 4.5l-1.3 2M3.5 11v5M20.5 11v5M9.5 19v2.5M14.5 19v2.5"/>',
 };
+
+// Desktop installers are built by GitHub Actions and attached to the latest release.
+const REPO = "https://github.com/rasel6999/ScreenRecorderLive";
+const DESKTOP_VERSION = "1.5.0";
+const DL = `${REPO}/releases/latest/download`;
 
 function icon(name, size = 22, cls = "") {
   return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[name]}</svg>`;
@@ -86,6 +96,7 @@ const NAV = [
   ["#features", "Features"],
   ["#live", "Go live"],
   ["#how", "How it works"],
+  ["#download", "Download"],
   ["#faq", "FAQ"],
 ];
 
@@ -114,7 +125,7 @@ function topbar(c) {
 function footer(c) {
   return `<footer class="footer"><div class="wrap footer-in">
   ${brand("Record · Go live · Facecam")}
-  <nav><a href="#features">Features</a><a href="#faq">FAQ</a><a href="/privacy">Privacy</a>${c.contactEmail ? `<a href="mailto:${esc(c.contactEmail)}">Contact</a>` : ""}</nav>
+  <nav><a href="#features">Features</a><a href="#download">Download</a><a href="#faq">FAQ</a><a href="/privacy">Privacy</a>${c.contactEmail ? `<a href="mailto:${esc(c.contactEmail)}">Contact</a>` : ""}</nav>
   <p class="dim">© ${new Date().getFullYear()} Macwap. Android is a trademark of Google LLC.</p>
 </div></footer>`;
 }
@@ -231,6 +242,17 @@ ${topbar(c)}
   <section id="how" class="wrap section">
     <div class="head reveal"><span class="eyebrow">How it works</span><h2>Three steps, no fuss</h2></div>
     <ol class="steps">${steps}</ol>
+  </section>
+
+  <section id="download" class="wrap section">
+    <div class="head reveal"><span class="eyebrow">Download</span><h2>Get it on every device</h2><p class="dim">Free on Android, Windows, macOS and Linux. Version ${DESKTOP_VERSION}.</p></div>
+    <div class="grid dl-grid">
+      <a class="card dl nm reveal" href="${esc(c.playUrl)}" rel="noopener"><span class="ic-badge nm-in">${icon("android", 26)}</span><h3>Android</h3><p>Android 10 and newer</p><span class="dl-btn">${PLAY_ICON}Google Play</span></a>
+      <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-${DESKTOP_VERSION}.msi" rel="noopener"><span class="ic-badge nm-in">${icon("windows", 26)}</span><h3>Windows</h3><p>Windows 10 and 11, 64-bit</p><span class="dl-btn">${icon("download", 18)}Download .msi</span></a>
+      <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-${DESKTOP_VERSION}.dmg" rel="noopener"><span class="ic-badge nm-in">${icon("apple", 26)}</span><h3>macOS</h3><p>Apple silicon (M1 and newer)</p><span class="dl-btn">${icon("download", 18)}Download .dmg</span></a>
+      <a class="card dl nm reveal" href="${DL}/screenrecorderlive_${DESKTOP_VERSION}_amd64.deb" rel="noopener"><span class="ic-badge nm-in">${icon("linux", 26)}</span><h3>Linux</h3><p>Ubuntu and Debian, 64-bit</p><span class="dl-btn">${icon("download", 18)}Download .deb</span></a>
+    </div>
+    <p class="dim dl-note reveal">All builds and older versions are on <a href="${REPO}/releases" rel="noopener">GitHub Releases</a>.</p>
   </section>
 
   <section id="faq" class="wrap section narrow-col">
@@ -555,6 +577,11 @@ main,.footer{position:relative;z-index:1}
 .ic-badge{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;color:var(--accent);margin-bottom:18px}
 .card h3{margin-bottom:8px}
 .card p{color:var(--dim);font-size:15px}
+.dl{display:flex;flex-direction:column;align-items:flex-start;text-decoration:none;color:inherit}
+.dl p{margin-bottom:18px}
+.dl-btn{margin-top:auto;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--accent)}
+.dl-note{text-align:center;margin-top:26px;font-size:14px}
+.dl-note a{color:var(--accent)}
 .split{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;padding:44px;align-items:center;border-radius:30px}
 .split h2{margin-bottom:14px}
 .ticks{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px}
