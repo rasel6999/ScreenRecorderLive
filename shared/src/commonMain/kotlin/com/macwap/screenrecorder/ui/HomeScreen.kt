@@ -223,14 +223,27 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
 private fun summary(s: RecorderSettings): String =
   "${s.resolution}p  ·  ${s.fps} fps  ·  ${s.audioMode.label}"
 
+/** One UI style large title: a tall, calm area with the app name low on the left. */
 @Composable
 private fun Header(state: RecorderState) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
+  Row(
+    Modifier.fillMaxWidth().height(150.dp).padding(start = 8.dp, bottom = 6.dp),
+    verticalAlignment = Alignment.Bottom,
+  ) {
     Column(Modifier.weight(1f)) {
-      Text("Screen Recorder", style = GradientTitle)
-      Text("Record  ·  Live  ·  Facecam", color = Palette.TextDim, fontSize = 13.sp)
+      Text("Screen recorder", color = Palette.Text, fontSize = 34.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.5).sp)
+      Text(
+        when {
+          state.isActive -> "Recording in progress"
+          state.screenReady -> "Ready to record"
+          else -> "Record, go live, add your face"
+        },
+        color = Palette.TextDim,
+        fontSize = 14.sp,
+        modifier = Modifier.padding(top = 4.dp),
+      )
     }
-    StatusPill(state)
+    if (state.isActive) StatusPill(state)
   }
 }
 
@@ -277,24 +290,24 @@ private fun RecordOrb(active: Boolean, live: Boolean, enabled: Boolean, onClick:
     animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Reverse),
   )
   val brush = when {
-    !enabled -> Brush.linearGradient(listOf(Color(0xFF34344A), Color(0xFF26263A)))
-    live -> Brush.linearGradient(listOf(Palette.YouTube, Color(0xFFFF5C8A)))
-    else -> Palette.AccentBrush
+    !enabled -> Brush.linearGradient(listOf(Palette.SurfaceHigh, Palette.SurfaceHigh))
+    live -> Brush.linearGradient(listOf(Palette.YouTube, Palette.YouTube))
+    else -> Brush.linearGradient(listOf(Palette.Accent, Palette.Accent))
   }
   Box(Modifier.size(190.dp), contentAlignment = Alignment.Center) {
     if (enabled) {
       Box(
         Modifier.size(150.dp).scale(pulse).clip(CircleShape)
-          .background((if (live) Palette.YouTube else Palette.Accent).copy(alpha = 0.18f)),
+          .background((if (live) Palette.YouTube else Palette.Accent).copy(alpha = 0.10f)),
       )
       Box(
         Modifier.size(150.dp).scale(1f + (pulse - 1f) / 2).clip(CircleShape)
-          .background((if (live) Palette.YouTube else Palette.Accent).copy(alpha = 0.22f)),
+          .background((if (live) Palette.YouTube else Palette.Accent).copy(alpha = 0.14f)),
       )
     }
     Box(
       Modifier.size(132.dp).clip(CircleShape).background(brush)
-        .border(3.dp, Color(0x33FFFFFF), CircleShape)
+        .border(6.dp, Color(0x26FFFFFF), CircleShape)
         .clickable(enabled = enabled, onClick = onClick),
       contentAlignment = Alignment.Center,
     ) {
@@ -412,33 +425,65 @@ private fun QuickSettings(
   onOpen: (Sheet) -> Unit,
 ) {
   Column {
-    SectionLabel("Quick settings")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-      QuickTile(AppIcons.Hd, "Quality", "${s.resolution}p", Palette.Accent, Modifier.weight(1f)) {
-        if (enabled) onOpen(Sheet.RESOLUTION)
-      }
-      QuickTile(AppIcons.Speed, "Frame rate", "${s.fps} fps", Palette.Violet, Modifier.weight(1f)) {
-        if (enabled) onOpen(Sheet.FPS)
+    SectionLabel("Video")
+    GlassCard(padding = 0.dp) {
+      OneUiRow(AppIcons.Hd, Color(0xFF3E91FF), "Video quality", "${s.resolution}p", enabled) { onOpen(Sheet.RESOLUTION) }
+      RowDivider()
+      OneUiRow(AppIcons.Speed, Palette.Violet, "Frame rate", "${s.fps} fps", enabled) { onOpen(Sheet.FPS) }
+      RowDivider()
+      OneUiRow(
+        AppIcons.Folder,
+        Color(0xFFFF8A3D),
+        "File size",
+        if (s.bitrateKbps > 0) "Custom" else s.fileSize.label,
+        enabled,
+      ) { onOpen(Sheet.SIZE) }
+      if (orientation) {
+        RowDivider()
+        OneUiRow(AppIcons.ScreenRotation, Color(0xFF26B4C8), "Orientation", s.orientation.label, enabled) { onOpen(Sheet.ORIENTATION) }
       }
       if (countdown) {
-        QuickTile(AppIcons.Timer, "Countdown", if (s.countdownSec == 0) "Off" else "${s.countdownSec}s", Palette.Amber, Modifier.weight(1f)) {
-          if (enabled) onOpen(Sheet.COUNTDOWN)
-        }
-      }
-    }
-    Spacer(Modifier.height(10.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-      QuickTile(s.audioMode.icon(), "Sound", s.audioMode.label, Palette.Green, Modifier.weight(1.4f)) { onOpen(Sheet.AUDIO) }
-      QuickTile(AppIcons.Folder, "File size", if (s.bitrateKbps > 0) "Custom" else s.fileSize.label, Palette.AccentEnd, Modifier.weight(1f)) {
-        if (enabled) onOpen(Sheet.SIZE)
-      }
-      if (orientation) {
-        QuickTile(AppIcons.ScreenRotation, "Orientation", s.orientation.label, Color(0xFF38BDF8), Modifier.weight(1f)) {
-          if (enabled) onOpen(Sheet.ORIENTATION)
-        }
+        RowDivider()
+        OneUiRow(
+          AppIcons.Timer,
+          Palette.Amber,
+          "Countdown",
+          if (s.countdownSec == 0) "Off" else "${s.countdownSec} seconds",
+          enabled,
+        ) { onOpen(Sheet.COUNTDOWN) }
       }
     }
   }
+}
+
+/** A One UI settings row: round coloured icon, title, and the current value in blue under it. */
+@Composable
+private fun OneUiRow(
+  icon: ImageVector,
+  tint: Color,
+  title: String,
+  value: String,
+  enabled: Boolean,
+  onClick: () -> Unit,
+) {
+  Row(
+    Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(Modifier.size(36.dp).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
+      Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+    }
+    Spacer(Modifier.width(16.dp))
+    Column(Modifier.weight(1f)) {
+      Text(title, color = if (enabled) Palette.Text else Palette.TextDim, fontSize = 17.sp)
+      Text(value, color = if (enabled) Palette.Blue else Palette.TextDim, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
+    }
+  }
+}
+
+@Composable
+private fun RowDivider() {
+  Box(Modifier.padding(start = 70.dp, end = 18.dp).fillMaxWidth().height(1.dp).background(Palette.Stroke))
 }
 
 /** One UI style list of audio sources. During a session it switches the source live. */

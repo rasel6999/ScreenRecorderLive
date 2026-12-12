@@ -105,15 +105,14 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
         .fillMaxWidth()
         .height(66.dp)
         .clip(RoundedCornerShape(24.dp))
-        .background(Color(0xF0181824))
-        .border(1.dp, Palette.Stroke, RoundedCornerShape(24.dp))
+        .background(Color(0xF2171717))
         .padding(6.dp),
       horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Tab.entries.forEach { t ->
         val isSel = t == selected
-        val bg by animateColorAsState(if (isSel) Palette.Accent.copy(alpha = 0.18f) else Color.Transparent)
-        val fg by animateColorAsState(if (isSel) Palette.Accent else Palette.TextDim)
+        val bg by animateColorAsState(if (isSel) Palette.SurfaceHigh else Color.Transparent)
+        val fg by animateColorAsState(if (isSel) Palette.Text else Palette.TextDim)
         Column(
           Modifier
             .weight(1f)

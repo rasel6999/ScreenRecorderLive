@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
 
   companion object {
     const val ACTION_QUICK_RECORD = "com.macwap.screenrecorder.action.QUICK_RECORD"
+    private const val KEY_PENDING_MODE = "pending_mode"
     private var current = WeakReference<MainActivity>(null)
     private var overlayAskedThisSession = false
   }
@@ -127,6 +128,10 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    // Android may rebuild this screen while its sharing prompt is open (turning the phone,
+    // low memory). Keep the session that was being started, so the answer is not lost.
+    pendingMode = savedInstanceState?.getString(KEY_PENDING_MODE)
+      ?.let { runCatching { SessionMode.valueOf(it) }.getOrNull() }
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
       navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -143,7 +148,12 @@ class MainActivity : ComponentActivity() {
       library = AndroidVideoLibrary(this) { current.get() },
     )
     setContent { App(services) }
-    handleIntent(intent)
+    if (savedInstanceState == null) handleIntent(intent)
+  }
+
+  override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    pendingMode?.let { outState.putString(KEY_PENDING_MODE, it.name) }
   }
 
   override fun onNewIntent(intent: Intent) {

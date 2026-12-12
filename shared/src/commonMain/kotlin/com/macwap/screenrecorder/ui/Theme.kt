@@ -10,20 +10,22 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Colours for the dark, premium look. */
+/** Colours for a One UI style dark look: true black, soft grey cards, blue for choices. */
 object Palette {
-  val Bg = Color(0xFF0B0B12)
-  val BgTop = Color(0xFF1A1030)
-  val Surface = Color(0xFF15151F)
-  val SurfaceHigh = Color(0xFF1E1E2B)
-  val Stroke = Color(0x22FFFFFF)
-  val Text = Color(0xFFF5F5FA)
-  val TextDim = Color(0xFF9A9AB0)
-  val Accent = Color(0xFFFF4D6D)
-  val AccentEnd = Color(0xFFFF8E53)
+  val Bg = Color(0xFF000000)
+  val BgTop = Color(0xFF000000)
+  val Surface = Color(0xFF171717)
+  val SurfaceHigh = Color(0xFF262626)
+  val Stroke = Color(0x1FFFFFFF)
+  val Text = Color(0xFFFAFAFA)
+  val TextDim = Color(0xFFA3A3A3)
+  /** One UI's blue, used for selected choices, switches and values. */
+  val Blue = Color(0xFF3E91FF)
+  val Accent = Color(0xFFF2453D)
+  val AccentEnd = Color(0xFFFF6A50)
   val Violet = Color(0xFF8B5CF6)
-  val Green = Color(0xFF22C55E)
-  val Amber = Color(0xFFF59E0B)
+  val Green = Color(0xFF2FBF71)
+  val Amber = Color(0xFFF5A524)
   val YouTube = Color(0xFFFF0033)
   val Facebook = Color(0xFF1877F2)
 
@@ -46,7 +48,7 @@ fun AppTheme(content: @Composable () -> Unit) {
     colorScheme = darkColorScheme(
       primary = Palette.Accent,
       onPrimary = Color.White,
-      secondary = Palette.Violet,
+      secondary = Palette.Blue,
       background = Palette.Bg,
       surface = Palette.Surface,
       surfaceVariant = Palette.SurfaceHigh,
@@ -61,8 +63,8 @@ fun AppTheme(content: @Composable () -> Unit) {
 }
 
 val GradientTitle = TextStyle(
-  brush = Brush.linearGradient(listOf(Color.White, Color(0xFFFFB4C2))),
+  color = Color.White,
   fontSize = 26.sp,
-  fontWeight = FontWeight.ExtraBold,
+  fontWeight = FontWeight.SemiBold,
   letterSpacing = (-0.5).sp,
 )

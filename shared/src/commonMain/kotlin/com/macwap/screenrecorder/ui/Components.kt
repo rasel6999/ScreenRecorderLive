@@ -42,9 +42,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val CardShape = RoundedCornerShape(24.dp)
+val CardShape = RoundedCornerShape(26.dp)
 
-/** Dark card with a hairline border. */
+/** One UI style card: a flat rounded grey block on black, no border. */
 @Composable
 fun GlassCard(
   modifier: Modifier = Modifier,
@@ -55,8 +55,7 @@ fun GlassCard(
     modifier
       .fillMaxWidth()
       .clip(CardShape)
-      .background(Brush.verticalGradient(listOf(Palette.SurfaceHigh, Palette.Surface)))
-      .border(1.dp, Palette.Stroke, CardShape)
+      .background(Palette.Surface)
       .padding(padding),
     content = content,
   )
@@ -65,12 +64,11 @@ fun GlassCard(
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
   Text(
-    text.uppercase(),
+    text,
     color = Palette.TextDim,
-    fontSize = 12.sp,
+    fontSize = 13.sp,
     fontWeight = FontWeight.SemiBold,
-    letterSpacing = 1.2.sp,
-    modifier = modifier.padding(start = 4.dp, bottom = 8.dp),
+    modifier = modifier.padding(start = 16.dp, bottom = 8.dp),
   )
 }
 
@@ -98,18 +96,18 @@ fun <T> Segmented(
   Row(
     modifier
       .fillMaxWidth()
-      .clip(RoundedCornerShape(16.dp))
-      .background(Color(0x14FFFFFF))
+      .clip(RoundedCornerShape(50))
+      .background(Palette.SurfaceHigh)
       .padding(4.dp),
     horizontalArrangement = Arrangement.spacedBy(4.dp),
   ) {
     options.forEach { o ->
       val isSel = o == selected
-      val bg by animateColorAsState(if (isSel) Color(0x33FFFFFF) else Color.Transparent)
+      val bg by animateColorAsState(if (isSel) Color(0xFF454545) else Color.Transparent)
       Box(
         Modifier
           .weight(1f)
-          .clip(RoundedCornerShape(12.dp))
+          .clip(RoundedCornerShape(50))
           .background(bg)
           .clickable(enabled = enabled) { onSelect(o) }
           .padding(vertical = 10.dp),
@@ -176,7 +174,14 @@ fun SettingSwitch(
     Switch(
       checked = checked,
       onCheckedChange = onChange,
-      colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Color.White),
+      colors = SwitchDefaults.colors(
+        checkedTrackColor = Palette.Blue,
+        checkedThumbColor = Color.White,
+        checkedBorderColor = Color.Transparent,
+        uncheckedTrackColor = Palette.SurfaceHigh,
+        uncheckedThumbColor = Color(0xFF8E8E8E),
+        uncheckedBorderColor = Color.Transparent,
+      ),
     )
   }
 }
@@ -272,8 +277,7 @@ fun ChoiceRow(
     Modifier
       .fillMaxWidth()
       .clip(RoundedCornerShape(16.dp))
-      .background(if (selected) tint.copy(alpha = 0.12f) else Color.Transparent)
-      .border(1.dp, if (selected) tint.copy(alpha = 0.5f) else Color.Transparent, RoundedCornerShape(16.dp))
+      .background(if (selected) Palette.SurfaceHigh else Color.Transparent)
       .clickable(onClick = onClick)
       .padding(horizontal = 14.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -286,15 +290,15 @@ fun ChoiceRow(
       Text(title, color = Palette.Text, fontSize = 16.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
       if (detail != null) Text(detail, color = Palette.TextDim, fontSize = 12.sp)
     }
+    // One UI radio: a blue ring with a dot when chosen.
     Box(
       Modifier
-        .size(24.dp)
+        .size(22.dp)
         .clip(CircleShape)
-        .background(if (selected) tint else Color.Transparent)
-        .border(2.dp, if (selected) tint else Palette.TextDim, CircleShape),
+        .border(2.dp, if (selected) Palette.Blue else Palette.TextDim, CircleShape),
       contentAlignment = Alignment.Center,
     ) {
-      if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+      if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(Palette.Blue))
     }
   }
 }

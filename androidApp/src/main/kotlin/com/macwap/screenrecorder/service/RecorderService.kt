@@ -108,9 +108,9 @@ class RecorderService : LifecycleService(), ConnectChecker {
     @Volatile
     private var readySignature = ""
 
-    /** Video settings that need a new encoder when they change. */
+    /** Video settings that need a new screen capture when they change. File size is changed on the fly. */
     private fun signature(s: RecorderSettings) =
-      "${s.resolution}|${s.fps}|${s.orientation}|${s.fullScreenAspect}|${s.fileSize}|${s.bitrateKbps}"
+      "${s.resolution}|${s.fps}|${s.orientation}|${s.fullScreenAspect}"
 
     /** True when the kept screen access can start this recording right away. */
     fun canReuse(settings: RecorderSettings, mode: SessionMode): Boolean =
@@ -153,6 +153,9 @@ class RecorderService : LifecycleService(), ConnectChecker {
   private var shake: ShakeDetector? = null
   private var grab: ScreenGrab? = null
   private var projectionDead = false
+  private var usingHevc = false
+  /** Bitrate for a recording started on kept screen access, when the file size was changed. */
+  private var pendingBitrate: Int? = null
   private var readyReader: ImageReader? = null
   private var readyThread: HandlerThread? = null
   private var rotationDeg = 0
@@ -180,9 +183,14 @@ class RecorderService : LifecycleService(), ConnectChecker {
     }
   }
 
-  private val projectionCallback = object : MediaProjection.Callback() {
+  /**
+   * One callback per screen access. When a kept access is given back for a new one, Android
+   * reports the old one as stopped a moment later; that report must not end the new recording.
+   */
+  private fun projectionCallbackFor(mp: MediaProjection) = object : MediaProjection.Callback() {
     override fun onStop() {
       main.post {
+        if (projection !== mp) return@post
         projectionDead = true
         if (isReady) {
           closeReady()
@@ -336,7 +344,7 @@ class RecorderService : LifecycleService(), ConnectChecker {
     val audio = buildAudio(settings.audioMode, mp)
     audioSource = audio
     currentAudio = settings.audioMode
-    val screen = ScreenSource(applicationContext, mp, projectionCallback)
+    val screen = ScreenSource(applicationContext, mp, projectionCallbackFor(mp))
     val extras = if (mode == SessionMode.RECORD) emptyList() else extraTargets()
     val s: StreamBase = if (extras.isNotEmpty()) {
       MultiStream(applicationContext, this, screen, audio).also { ms ->
@@ -378,6 +386,7 @@ class RecorderService : LifecycleService(), ConnectChecker {
       }.getOrElse { Log.w(TAG, "prepareAudio failed", it); false }
       if (!audioOk) break
       Log.i(TAG, "Prepared ${w}x$h rotation=$rotation fps=${settings.fps} hevc=$hevc")
+      usingHevc = hevc
       outputSize = if (rotation == 90) h to w else w to h
       rotationDeg = rotation
       return s
@@ -427,6 +436,8 @@ class RecorderService : LifecycleService(), ConnectChecker {
     runCatching { s.getGlInterface().clearFilters() }
     try {
       if (mode != SessionMode.LIVE) startRecording(s)
+      pendingBitrate?.let { b -> runCatching { s.setVideoBitrateOnFly(b) } }
+      pendingBitrate = null
       if (mode != SessionMode.RECORD) startLive(s)
     } catch (e: Exception) {
       Log.e(TAG, "Start failed", e)
@@ -799,6 +810,8 @@ class RecorderService : LifecycleService(), ConnectChecker {
       RecorderBus.message("Video settings changed. Tap record again.")
       return
     }
+    // The file size may have changed since the screen was kept; set it on the running encoder.
+    pendingBitrate = fresh.videoBitrate(hevc = usingHevc)
     settings = fresh
     mode = SessionMode.RECORD
     isReady = false

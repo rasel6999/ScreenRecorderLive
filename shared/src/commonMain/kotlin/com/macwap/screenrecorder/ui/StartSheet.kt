@@ -118,7 +118,7 @@ fun StartSheet(services: AppServices, mode: SessionMode) {
             Text("Show taps and touches", color = Palette.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             Text("Opens Developer options, where Android keeps this switch", color = Palette.TextDim, fontSize = 12.sp)
           }
-          Text("Open", color = Palette.Accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+          Text("Open", color = Palette.Blue, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
       }
 
@@ -177,7 +177,7 @@ fun StartSheet(services: AppServices, mode: SessionMode) {
         ) {
           Text(
             if (live) "Go live" else "Start recording",
-            color = Palette.Accent,
+            color = Palette.Blue,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
           )
@@ -217,14 +217,14 @@ private fun AudioColumn(
   Column(
     modifier
       .clip(RoundedCornerShape(16.dp))
-      .background(if (selected) Palette.Green.copy(alpha = 0.12f) else Palette.SurfaceHigh)
-      .border(1.dp, if (selected) Palette.Green.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(16.dp))
+      .background(if (selected) Palette.Blue.copy(alpha = 0.12f) else Palette.SurfaceHigh)
+      .border(1.dp, if (selected) Palette.Blue.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(16.dp))
       .clickable(onClick = onClick)
       .padding(vertical = 12.dp, horizontal = 4.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    Icon(icon, contentDescription = null, tint = if (selected) Palette.Green else Palette.TextDim, modifier = Modifier.size(26.dp))
+    Icon(icon, contentDescription = null, tint = if (selected) Palette.Blue else Palette.TextDim, modifier = Modifier.size(26.dp))
     Text(
       label,
       color = if (selected) Palette.Text else Palette.TextDim,
@@ -235,10 +235,10 @@ private fun AudioColumn(
     )
     Box(
       Modifier.size(20.dp).clip(CircleShape)
-        .border(2.dp, if (selected) Palette.Green else Palette.TextDim, CircleShape),
+        .border(2.dp, if (selected) Palette.Blue else Palette.TextDim, CircleShape),
       contentAlignment = Alignment.Center,
     ) {
-      if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(Palette.Green))
+      if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(Palette.Blue))
     }
   }
 }
@@ -254,8 +254,8 @@ fun FileSizeChoices(services: AppServices, s: RecorderSettings) {
       Column(
         Modifier.weight(1f)
           .clip(RoundedCornerShape(16.dp))
-          .background(if (selected) Palette.Accent.copy(alpha = 0.12f) else Palette.SurfaceHigh)
-          .border(1.dp, if (selected) Palette.Accent.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(16.dp))
+          .background(if (selected) Palette.Blue.copy(alpha = 0.12f) else Palette.SurfaceHigh)
+          .border(1.dp, if (selected) Palette.Blue.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(16.dp))
           .clickable { services.settings.update { it.copy(fileSize = f, bitrateKbps = 0) } }
           .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -263,7 +263,7 @@ fun FileSizeChoices(services: AppServices, s: RecorderSettings) {
         Text(f.label, color = if (selected) Palette.Text else Palette.TextDim, fontWeight = FontWeight.SemiBold)
         Text(
           "~${s.megabytesPerMinute(f, hevc)} MB/min",
-          color = if (selected) Palette.Accent else Palette.TextDim,
+          color = if (selected) Palette.Blue else Palette.TextDim,
           fontSize = 12.sp,
         )
       }
