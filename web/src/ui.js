@@ -335,7 +335,7 @@ export function loginPage(failed) {
     `${ORBS}
 <div class="corner">${themeButton()}</div>
 <main class="center">
-  <form method="post" action="/admin/login" class="auth nm">
+  <form method="post" action="/rasel/login" class="auth nm">
     <span class="auth-ic mark nm"><img src="/icon.svg" alt="" width="40" height="40"></span>
     <div class="auth-brand"><b>Screen Recorder</b> <span class="grad">Live</span></div>
     <h1>Admin Login</h1>
@@ -376,7 +376,7 @@ export function adminPage(c, saved) {
   <div class="actions">
     <a class="btn ghost nm hide-sm" href="/api/config" target="_blank" rel="noopener">View config</a>
     ${themeButton()}
-    <form method="post" action="/admin/logout" class="hide-sm"><button class="nm-btn round" type="submit" aria-label="Sign out" title="Sign out">${icon("logout", 20)}</button></form>
+    <form method="post" action="/rasel/logout" class="hide-sm"><button class="nm-btn round" type="submit" aria-label="Sign out" title="Sign out">${icon("logout", 20)}</button></form>
     <button class="nm-btn round menu-btn" type="button" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">${icon("menu", 20)}</button>
   </div>
 </div></header>
@@ -387,14 +387,14 @@ export function adminPage(c, saved) {
   <div class="drawer-theme"><span>Theme</span><div class="seg nm-in">
     <button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button><button type="button" data-set-theme="auto">Auto</button>
   </div></div>
-  <form method="post" action="/admin/logout"><button class="nm-btn wide" type="submit">${icon("logout", 18)}Sign out</button></form>
+  <form method="post" action="/rasel/logout"><button class="nm-btn wide" type="submit">${icon("logout", 18)}Sign out</button></form>
 </aside>
 <div class="admin wrap">
   <aside class="sidebar nm"><nav>${sideLinks}</nav></aside>
   <main class="admin-main">
     <div class="admin-title"><h1>Settings</h1><p class="dim">What the app reads from <code>/api/config</code>. Changes reach phones within a minute or two.</p></div>
     ${saved ? `<p class="ok nm-in" role="status">${icon("check", 18)}Saved. Phones pick it up within a minute or two.</p>` : ""}
-    <form method="post" action="/admin/save" class="admin-form">
+    <form method="post" action="/rasel/save" class="admin-form">
       ${section("ads", "ads", "Ads", "AdMob app and ad unit IDs.", `
         <label class="switch"><input type="checkbox" name="adsEnabled" ${c.adsEnabled ? "checked" : ""}><span class="track nm-in"><i class="knob nm"></i></span><span>Show ads in the app</span></label>
         ${text("admobAppId", "AdMob app ID", "ca-app-pub-0000000000000000~0000000000")}

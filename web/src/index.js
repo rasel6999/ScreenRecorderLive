@@ -57,16 +57,16 @@ export default {
           case "/icon.svg": return new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
           case "/app-ads.txt": return new Response((await getConfig(env)).appAdsTxt || "", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
           case "/api/config": return apiConfig(env);
-          case "/admin": return adminGet(request, env, url);
+          case "/rasel": return adminGet(request, env, url);
         }
       }
       if (request.method === "OPTIONS" && path === "/api/config") return new Response(null, { headers: cors() });
       if (request.method === "POST") {
         if (!sameOrigin(request, url)) return new Response("Forbidden", { status: 403 });
         switch (path) {
-          case "/admin/login": return adminLogin(request, env);
-          case "/admin/logout": return redirect("/admin", clearCookie());
-          case "/admin/save": return adminSave(request, env);
+          case "/rasel/login": return adminLogin(request, env);
+          case "/rasel/logout": return redirect("/rasel", clearCookie());
+          case "/rasel/save": return adminSave(request, env);
         }
       }
       return html(notFoundPage(), 60, 404);
@@ -123,14 +123,14 @@ async function adminLogin(request, env) {
   const given = String(form.get("password") || "");
   // Slows down guessing.
   await new Promise((r) => setTimeout(r, 400));
-  if (!env.ADMIN_PASSWORD || !(await safeEqual(given, env.ADMIN_PASSWORD))) return redirect("/admin?failed");
+  if (!env.ADMIN_PASSWORD || !(await safeEqual(given, env.ADMIN_PASSWORD))) return redirect("/rasel?failed");
   const exp = Date.now() + SESSION_DAYS * 86400_000;
   const token = `${exp}.${await sign(String(exp), env.ADMIN_PASSWORD)}`;
-  return redirect("/admin", `s=${token}; Path=/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}`);
+  return redirect("/rasel", `s=${token}; Path=/rasel; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}`);
 }
 
 async function adminSave(request, env) {
-  if (!(await isSignedIn(request, env))) return redirect("/admin");
+  if (!(await isSignedIn(request, env))) return redirect("/rasel");
   const form = await request.formData();
   const next = { ...(await getConfig(env)) };
   for (const [key, type] of Object.entries(FIELDS)) {
@@ -141,7 +141,7 @@ async function adminSave(request, env) {
     else next[key] = String(v || "").trim().slice(0, 500);
   }
   await env.CONFIG.put("config", JSON.stringify(next));
-  return redirect("/admin?saved");
+  return redirect("/rasel?saved");
 }
 
 async function isSignedIn(request, env) {
@@ -173,7 +173,7 @@ function sameOrigin(request, url) {
 }
 
 function clearCookie() {
-  return "s=; Path=/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+  return "s=; Path=/rasel; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
 }
 
 function redirect(to, cookie) {
