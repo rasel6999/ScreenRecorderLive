@@ -198,6 +198,9 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
       SectionLabel("About")
       GlassCard(padding = 14.dp) {
         SettingValue("Platform", caps.platformName, Icons.Filled.Info, Palette.TextDim) {}
+        if (caps.appVersion.isNotBlank()) {
+          SettingValue("Version", caps.appVersion, Icons.Filled.Info, Palette.TextDim) {}
+        }
         Text(
           "Videos are saved to ${services.library.folderDescription}",
           color = Palette.TextDim,

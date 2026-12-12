@@ -223,6 +223,8 @@ data class PlatformCapabilities(
   val supportsChatOverlay: Boolean = false,
   /** The system asks the user to allow screen sharing after our own options sheet. */
   val systemSharePrompt: Boolean = false,
+  /** The installed app version, shown under About. */
+  val appVersion: String = "",
   val notes: String = "",
 )
 

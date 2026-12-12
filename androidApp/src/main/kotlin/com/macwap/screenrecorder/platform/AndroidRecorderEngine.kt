@@ -60,6 +60,9 @@ class AndroidRecorderEngine(
     supportsMultiStream = true,
     supportsChatOverlay = !isTv,
     systemSharePrompt = true,
+    appVersion = runCatching {
+      appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    }.getOrNull().orEmpty(),
     notes = if (isTv) {
       "Some TV boxes block screen capture or internal audio. Apps with DRM (Netflix and similar) record as a black screen."
     } else {
