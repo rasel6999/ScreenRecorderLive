@@ -27,6 +27,9 @@ dependencies {
   implementation(libs.kotlinx.coroutines.swing)
   // Keeps the recording timer window out of the video on Windows.
   implementation("net.java.dev.jna:jna:5.14.0")
+  // Global shortcuts: RegisterHotKey on Windows, Carbon hot keys on macOS, X11 on Linux.
+  implementation("com.github.tulskiy:jkeymaster:1.3")
+  implementation("net.java.dev.jna:jna-platform:5.14.0")
 
   implementation(libs.javacpp)
   implementation(variantOf(libs.javacpp) { classifier(nativePlatform) })
@@ -42,7 +45,9 @@ compose.desktop {
     nativeDistributions {
       targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
       packageName = "ScreenRecorderLive"
-      packageVersion = "1.5.0"
+      // Every build gets a higher version, so Windows Installer upgrades the old one in place
+      // instead of saying "another version of this product is already installed".
+      packageVersion = System.getenv("APP_VERSION") ?: "1.6.0"
       description = "Screen recorder with live streaming to YouTube and Facebook"
       vendor = "macwap"
       includeAllModules = true

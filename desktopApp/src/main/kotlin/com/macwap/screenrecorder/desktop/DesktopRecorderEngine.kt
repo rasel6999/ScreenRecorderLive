@@ -65,13 +65,20 @@ class DesktopRecorderEngine(
     supportsImagePick = true,
     supportsFacecamEffects = false,
     supportsMultiStream = true,
-    appVersion = System.getProperty("jpackage.app-version") ?: "1.5.0",
+    supportsScreenshot = true,
+    appVersion = System.getProperty("jpackage.app-version") ?: "dev",
     notes = when (os) {
       DesktopOs.WINDOWS -> "Computer sound needs \"Stereo Mix\" turned on in Sound settings, or a virtual cable such as VB-CABLE."
       DesktopOs.MAC -> "Allow Screen Recording and Microphone for this app in System Settings > Privacy & Security. Computer sound needs a virtual device such as BlackHole."
       DesktopOs.LINUX -> "Works on X11 sessions. On Wayland, log in with an X11 (Xorg) session to record."
     },
   )
+
+  /** Set by main: opens the screenshot area picker. */
+  var onScreenshot: () -> Unit = {}
+  var hotkeyHints: List<Pair<String, String>> = emptyList()
+  override fun takeScreenshot() = onScreenshot()
+  override val shortcutHints: List<Pair<String, String>> get() = hotkeyHints
 
   @Volatile private var process: Process? = null
   private var job: Job? = null

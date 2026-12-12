@@ -52,8 +52,8 @@ private val Amber = Color(0xFFFFB020)
 
 /** A small always-on-top timer at the top right of the screen while a session runs. */
 @Composable
-fun RecordingOverlay(engine: DesktopRecorderEngine, state: RecorderState, icon: Painter) {
-  val width = 252
+fun RecordingOverlay(engine: DesktopRecorderEngine, state: RecorderState, icon: Painter, onScreenshot: () -> Unit) {
+  val width = 296
   val height = 54
   val pos = remember {
     val b = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
@@ -73,13 +73,13 @@ fun RecordingOverlay(engine: DesktopRecorderEngine, state: RecorderState, icon: 
   ) {
     LaunchedEffect(Unit) { excludeFromCapture(window.windowHandle) }
     WindowDraggableArea {
-      OverlayPill(engine, state)
+      OverlayPill(engine, state, onScreenshot)
     }
   }
 }
 
 @Composable
-private fun OverlayPill(engine: DesktopRecorderEngine, state: RecorderState) {
+private fun OverlayPill(engine: DesktopRecorderEngine, state: RecorderState, onScreenshot: () -> Unit) {
   val pulse by rememberInfiniteTransition().animateFloat(
     1f, 0.25f,
     infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Reverse),
@@ -114,6 +114,15 @@ private fun OverlayPill(engine: DesktopRecorderEngine, state: RecorderState) {
         modifier = Modifier.width(78.dp),
       )
       Spacer(Modifier.weight(1f))
+      Box(
+        Modifier.size(36.dp).clip(CircleShape).background(Color(0x33FFFFFF)).clickable(onClick = onScreenshot),
+        contentAlignment = Alignment.Center,
+      ) {
+        androidx.compose.material3.Icon(
+          com.macwap.screenrecorder.ui.AppIcons.Screenshot, "Screenshot",
+          tint = Color.White, modifier = Modifier.size(18.dp),
+        )
+      }
       val busy = state.status == SessionStatus.STOPPING || state.status == SessionStatus.SAVING
       if (state.mode == SessionMode.RECORD && !busy) {
         RoundButton(if (paused) "▶" else "❚❚", Color(0x33FFFFFF), enabled = state.status == SessionStatus.RUNNING || paused) {

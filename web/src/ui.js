@@ -43,7 +43,6 @@ const I = {
 
 // Desktop installers are built by GitHub Actions and attached to the latest release.
 const REPO = "https://github.com/rasel6999/ScreenRecorderLive";
-const DESKTOP_VERSION = "1.5.0";
 const DL = `${REPO}/releases/latest/download`;
 
 function icon(name, size = 22, cls = "") {
@@ -246,12 +245,12 @@ ${topbar(c)}
   </section>
 
   <section id="download" class="wrap section">
-    <div class="head reveal"><span class="eyebrow">Download</span><h2>Get it on every device</h2><p class="dim">Free on Android, Windows, macOS and Linux. Version ${DESKTOP_VERSION}.</p></div>
+    <div class="head reveal"><span class="eyebrow">Download</span><h2>Get it on every device</h2><p class="dim">Free on Android, Windows, macOS and Linux. Installing a new version updates the old one.</p></div>
     <div class="grid dl-grid">
       <a class="card dl nm reveal" href="${esc(c.playUrl)}" rel="noopener"><span class="ic-badge nm-in">${icon("android", 26)}</span><h3>Android</h3><p>Android 10 and newer</p><span class="dl-btn">${PLAY_ICON}Google Play</span></a>
-      <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-${DESKTOP_VERSION}.msi" rel="noopener"><span class="ic-badge nm-in">${icon("windows", 26)}</span><h3>Windows</h3><p>Windows 10 and 11, 64-bit</p><span class="dl-btn">${icon("download", 18)}Download .msi</span></a>
-      <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-${DESKTOP_VERSION}.dmg" rel="noopener"><span class="ic-badge nm-in">${icon("apple", 26)}</span><h3>macOS</h3><p>Apple silicon (M1 and newer)</p><span class="dl-btn">${icon("download", 18)}Download .dmg</span></a>
-      <a class="card dl nm reveal" href="${DL}/screenrecorderlive_${DESKTOP_VERSION}_amd64.deb" rel="noopener"><span class="ic-badge nm-in">${icon("linux", 26)}</span><h3>Linux</h3><p>Ubuntu and Debian, 64-bit</p><span class="dl-btn">${icon("download", 18)}Download .deb</span></a>
+      <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-windows.msi" rel="noopener"><span class="ic-badge nm-in">${icon("windows", 26)}</span><h3>Windows</h3><p>Windows 10 and 11, 64-bit</p><span class="dl-btn">${icon("download", 18)}Download .msi</span></a>
+      <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-mac.dmg" rel="noopener"><span class="ic-badge nm-in">${icon("apple", 26)}</span><h3>macOS</h3><p>Apple silicon (M1 and newer)</p><span class="dl-btn">${icon("download", 18)}Download .dmg</span></a>
+      <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-linux-amd64.deb" rel="noopener"><span class="ic-badge nm-in">${icon("linux", 26)}</span><h3>Linux</h3><p>Ubuntu and Debian, 64-bit</p><span class="dl-btn">${icon("download", 18)}Download .deb</span></a>
     </div>
     <p class="dim dl-note reveal">All builds and older versions are on <a href="${REPO}/releases" rel="noopener">GitHub Releases</a>.</p>
   </section>

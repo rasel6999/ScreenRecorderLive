@@ -75,7 +75,20 @@ jobs:
 
       - name: Package installer
         shell: bash
+        env:
+          # A new version for every build, so the Windows installer upgrades the installed app.
+          APP_VERSION: 1.6.${{ github.run_number }}
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS --stacktrace
+
+      # Fixed file names, so the website can always link to the latest one.
+      - name: Rename installers
+        shell: bash
+        run: |
+          cd desktopApp/build/compose/binaries/main
+          for f in msi/*.msi; do [ -e "$f" ] && mv "$f" msi/ScreenRecorderLive-windows.msi; done
+          for f in dmg/*.dmg; do [ -e "$f" ] && mv "$f" dmg/ScreenRecorderLive-mac.dmg; done
+          for f in deb/*.deb; do [ -e "$f" ] && mv "$f" deb/ScreenRecorderLive-linux-amd64.deb; done
+          ls -R
 
       - uses: actions/upload-artifact@v4
         continue-on-error: true

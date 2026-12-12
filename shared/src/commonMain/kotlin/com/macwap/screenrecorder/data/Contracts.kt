@@ -39,6 +39,10 @@ interface RecorderEngine {
   fun releaseScreen() {}
   /** Loads a small preview of a picture saved on this device. */
   suspend fun loadImage(path: String): ImageBitmap? = null
+  /** Captures the screen and opens the screenshot editor, where the platform has one. */
+  fun takeScreenshot() {}
+  /** Keyboard shortcuts that work from any app, as (action, keys) pairs. */
+  val shortcutHints: List<Pair<String, String>> get() = emptyList()
 }
 
 private val NoQuickTile = MutableStateFlow(false)

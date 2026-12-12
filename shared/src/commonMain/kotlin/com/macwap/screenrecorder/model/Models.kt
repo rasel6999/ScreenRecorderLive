@@ -228,6 +228,8 @@ data class PlatformCapabilities(
   val supportsFacecamEffects: Boolean = true,
   /** Drawing, screenshots, GIFs, shake to stop and keeping screen access between recordings. */
   val supportsScreenTools: Boolean = false,
+  /** A screenshot button with an editor for arrows, boxes, text and blur. */
+  val supportsScreenshot: Boolean = false,
   /** Live on more than one platform at the same time. */
   val supportsMultiStream: Boolean = false,
   val supportsChatOverlay: Boolean = false,

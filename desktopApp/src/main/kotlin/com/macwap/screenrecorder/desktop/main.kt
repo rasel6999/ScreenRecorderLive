@@ -1,47 +1,118 @@
 package com.macwap.screenrecorder.desktop
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import com.macwap.screenrecorder.data.AppServices
 import com.macwap.screenrecorder.data.SettingsRepository
+import com.macwap.screenrecorder.model.SessionMode
+import com.macwap.screenrecorder.model.SessionStatus
 import com.macwap.screenrecorder.ui.App
+import javax.swing.JOptionPane
 
 fun main() {
   val ffmpeg = FfmpegBinaries()
   val folder = DesktopPaths.videosFolder()
   val settings = SettingsRepository(PrefsKeyValueStore())
   val engine = DesktopRecorderEngine(ffmpeg, folder, settings)
+  val shots = ScreenshotController(ScreenshotController.picturesFolder())
   val services = AppServices(
     engine = engine,
     settings = settings,
     library = DesktopVideoLibrary(ffmpeg, folder),
   )
+
+  fun toggleRecording() {
+    if (engine.state.value.isActive) engine.stop() else engine.start(SessionMode.RECORD, settings.current)
+  }
+  fun togglePause() {
+    val s = engine.state.value
+    when (s.status) {
+      SessionStatus.PAUSED -> engine.resume()
+      SessionStatus.RUNNING -> if (s.mode == SessionMode.RECORD) engine.pause()
+      else -> Unit
+    }
+  }
+
+  val hotkeys = GlobalHotkeys()
+  hotkeys.start(
+    GlobalHotkeys.Binding("Screenshot", "control alt S") { shots.capture() },
+    GlobalHotkeys.Binding("Start or stop recording", "control alt R") { toggleRecording() },
+    GlobalHotkeys.Binding("Pause or resume", "control alt P") { togglePause() },
+  )
+  engine.onScreenshot = { shots.capture() }
+  engine.hotkeyHints = hotkeys.bindings.map { it.action to hotkeys.label(it.stroke) }
+
   application {
     val icon = remember { BitmapPainter(useResource("icon.png", ::loadImageBitmap)) }
-    Window(
-      onCloseRequest = {
-        engine.stopBlocking()
-        exitApplication()
+    val state by engine.state.collectAsState()
+    val prefs by settings.settings.collectAsState()
+    val hiding by shots.hiding.collectAsState()
+    val selecting by shots.selecting.collectAsState()
+    val editing by shots.editing.collectAsState()
+    val shotError by shots.error.collectAsState()
+    val mainState = rememberWindowState(width = 480.dp, height = 860.dp)
+
+    fun quit() {
+      engine.stopBlocking()
+      hotkeys.stop()
+      exitApplication()
+    }
+
+    Tray(
+      icon = icon,
+      tooltip = "Screen Recorder Live",
+      onAction = { mainState.isMinimized = false },
+      menu = {
+        Item("Take screenshot  (${hotkeys.label("S")})", onClick = { shots.capture() })
+        Item(
+          (if (state.isActive) "Stop recording" else "Start recording") + "  (${hotkeys.label("R")})",
+          onClick = { toggleRecording() },
+        )
+        if (state.status == SessionStatus.RUNNING || state.status == SessionStatus.PAUSED) {
+          Item(
+            (if (state.status == SessionStatus.PAUSED) "Resume" else "Pause") + "  (${hotkeys.label("P")})",
+            onClick = { togglePause() },
+          )
+        }
+        Separator()
+        Item("Open Screen Recorder Live", onClick = { mainState.isMinimized = false })
+        Item("Open screenshots folder", onClick = { shots.openFolder() })
+        Item("Quit", onClick = { quit() })
       },
+    )
+
+    Window(
+      onCloseRequest = { quit() },
       title = "Screen Recorder Live",
       icon = icon,
-      state = rememberWindowState(width = 480.dp, height = 860.dp),
+      state = mainState,
+      // Steps out of the picture for a moment while a screenshot is taken.
+      visible = !hiding,
     ) {
       App(services)
     }
 
-    val state by engine.state.collectAsState()
-    val prefs by settings.settings.collectAsState()
-    if (state.isActive && prefs.floatingControls) {
-      RecordingOverlay(engine, state, icon)
+    if (state.isActive && prefs.floatingControls && !hiding) {
+      RecordingOverlay(engine, state, icon) { shots.capture() }
+    }
+
+    selecting?.let { AreaSelector(it, shots) }
+    editing?.let { ScreenshotEditor(it, shots) }
+
+    LaunchedEffect(shotError) {
+      val msg = shotError ?: return@LaunchedEffect
+      shots.clearError()
+      JOptionPane.showMessageDialog(null, msg, "Screenshot", JOptionPane.WARNING_MESSAGE)
     }
   }
 }

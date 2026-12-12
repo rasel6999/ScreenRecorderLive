@@ -161,6 +161,8 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
       }
     }
 
+    if (caps.supportsScreenshot) ScreenshotCard(services)
+
     QuickSettings(settings, caps.supportsOrientation, caps.supportsCountdown, enabled = !state.isActive) { sheet = it }
 
     if (!state.isActive) QuickTileBanner(services)
@@ -217,6 +219,40 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
       FileSizeChoices(services, settings)
     }
     null -> Unit
+  }
+}
+
+@Composable
+private fun ScreenshotCard(services: AppServices) {
+  val hints = services.engine.shortcutHints
+  GlassCard(padding = 14.dp) {
+    Row(
+      Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { services.engine.takeScreenshot() }.padding(4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      IconBadge(AppIcons.Screenshot, Palette.Violet, 40.dp)
+      Spacer(Modifier.width(12.dp))
+      Column(Modifier.weight(1f)) {
+        Text("Take a screenshot", color = Palette.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text("Select an area, then add arrows, boxes, text or blur", color = Palette.TextDim, fontSize = 12.sp)
+      }
+    }
+    if (hints.isNotEmpty()) {
+      Spacer(Modifier.height(10.dp))
+      Text("Shortcuts that work in any app", color = Palette.TextDim, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+      hints.forEach { (action, keys) ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+          Text(action, color = Palette.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+          Text(
+            keys,
+            color = Palette.Text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Palette.SurfaceHigh).padding(horizontal = 8.dp, vertical = 4.dp),
+          )
+        }
+      }
+    }
   }
 }
 
