@@ -52,7 +52,7 @@ function icon(name, size = 22, cls = "") {
 
 const PLAY_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M4.2 2.6 13.6 12l-9.4 9.4a1.6 1.6 0 0 1-.7-1.3V3.9c0-.5.3-1 .7-1.3z"/><path fill="#FBBC04" d="m16.8 8.8-3.2 3.2 3.2 3.2 3.6-2a1.4 1.4 0 0 0 0-2.4z"/><path fill="#4285F4" d="M4.2 2.6c.4-.3 1-.3 1.5 0l11.1 6.2-3.2 3.2z"/><path fill="#EA4335" d="M13.6 12l3.2 3.2-11.1 6.2c-.5.3-1.1.3-1.5 0z"/></svg>`;
 
-export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B5B"/><stop offset="1" stop-color="#EA3A32"/></linearGradient><clipPath id="c"><rect x="18" y="18" width="72" height="72" rx="22"/></clipPath></defs><g clip-path="url(#c)"><rect width="108" height="108" fill="url(#g)"/><g transform="translate(54 54) scale(0.86) translate(-54 -54)"><path fill="#fff" d="M39,40H56a8,8 0,0 1,8,8V60a8,8 0,0 1,-8,8H39a8,8 0,0 1,-8,-8V48a8,8 0,0 1,8,-8z"/><path fill="#fff" d="M66,50.6L74.4,45.2Q77.5,43.4 77.5,47V61Q77.5,64.6 74.4,62.8L66,57.4Z"/><circle cx="47.5" cy="54" r="5.5" fill="#F0453B"/></g></g></svg>`;
+export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B5B"/><stop offset="1" stop-color="#EA3A32"/></linearGradient><clipPath id="c"><rect x="18" y="18" width="72" height="72" rx="22"/></clipPath></defs><style>.cam{animation:lift 3.4s ease-in-out infinite}.lens{transform-origin:47.5px 54px;animation:rec 1.8s ease-in-out infinite}@keyframes lift{0%,60%,100%{transform:none}28%{transform:translateY(-1.6px)}}@keyframes rec{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.68);opacity:.75}}@media (prefers-reduced-motion:reduce){.cam,.lens{animation:none}}</style><g clip-path="url(#c)"><rect width="108" height="108" fill="url(#g)"/><g transform="translate(54 54) scale(0.86) translate(-54 -54)"><g class="cam"><path fill="#fff" d="M39,40H56a8,8 0,0 1,8,8V60a8,8 0,0 1,-8,8H39a8,8 0,0 1,-8,-8V48a8,8 0,0 1,8,-8z"/><path fill="#fff" d="M66,50.6L74.4,45.2Q77.5,43.4 77.5,47V61Q77.5,64.6 74.4,62.8L66,57.4Z"/><circle class="lens" cx="47.5" cy="54" r="5.5" fill="#F0453B"/></g></g></g></svg>`;
 
 // ---------- Shell ----------
 
@@ -89,7 +89,7 @@ function themeButton(extra = "") {
 }
 
 function brand(sub = "") {
-  return `<a class="brand" href="/"><img src="/icon.svg" alt="" width="38" height="38"><span><b>Screen Recorder Live</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></a>`;
+  return `<a class="brand" href="/"><span class="mark"><img src="/icon.svg" alt="" width="38" height="38"></span><span><b>Screen Recorder Live</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></a>`;
 }
 
 const NAV = [
@@ -336,7 +336,7 @@ export function loginPage(failed) {
 <div class="corner">${themeButton()}</div>
 <main class="center">
   <form method="post" action="/admin/login" class="auth nm">
-    <span class="auth-ic nm"><img src="/icon.svg" alt="" width="40" height="40"></span>
+    <span class="auth-ic mark nm"><img src="/icon.svg" alt="" width="40" height="40"></span>
     <div class="auth-brand"><b>Screen Recorder</b> <span class="grad">Live</span></div>
     <h1>Admin Login</h1>
     ${failed ? `<p class="error" role="alert">That password is not right. Try again.</p>` : ""}
@@ -698,6 +698,41 @@ main,.footer{position:relative;z-index:1}
   .section{padding-top:56px}
   .orbs i:nth-child(n+2){display:none}
 }
+
+/* ---- Motion ---- */
+.mark{position:relative;display:inline-grid;place-items:center;flex:none}
+.mark::after{content:"";position:absolute;inset:-4px;border-radius:15px;border:2px solid var(--accent);opacity:0;pointer-events:none;animation:wave 3.4s ease-out infinite}
+.auth-ic.mark::after{border-radius:50%;inset:-5px}
+@keyframes wave{0%{opacity:0;transform:scale(.92)}12%{opacity:.45}55%,100%{opacity:0;transform:scale(1.32)}}
+.orbs{inset:26px;overflow:visible}
+.orbs i{animation:circuit 30s linear infinite;transform:translate(-50%,-50%);top:0;left:0}
+.orbs i:nth-child(1){top:auto;left:auto;animation-delay:-2s}
+.orbs i:nth-child(2){top:auto;left:auto;right:auto;animation-delay:-8s}
+.orbs i:nth-child(3){top:auto;left:auto;right:auto;animation-delay:-14s}
+.orbs i:nth-child(4){top:auto;left:auto;bottom:auto;animation-delay:-20s}
+.orbs i:nth-child(5){top:auto;left:auto;right:auto;animation-delay:-26s}
+@keyframes circuit{0%{left:0;top:0}25%{left:100%;top:0}50%{left:100%;top:100%}75%{left:0;top:100%}100%{left:0;top:0}}
+.input{position:relative;border:2px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(110deg,var(--lo) 0%,var(--lo) 30%,var(--accent2) 39%,var(--accent) 44%,#fff 46%,var(--blue) 50%,var(--lo) 62%,var(--lo) 100%) border-box;background-size:100% 100%,240% 100%;animation:glide 5s ease-in-out infinite}
+.input::after{content:"";position:absolute;left:12%;right:12%;bottom:-2px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);transform:scaleX(0);transition:transform .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.input:focus-within::after{transform:scaleX(1)}
+.input:focus-within{color:var(--accent);box-shadow:var(--in),0 0 14px rgba(240,69,59,.18)}
+@keyframes glide{0%,100%{background-position:0 0,0% 50%}50%{background-position:0 0,100% 50%}}
+.btn,.nm-btn{position:relative;overflow:hidden}
+.btn::before,.nm-btn::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,255,255,.32),transparent);transform:translateX(-140%) skewX(-20deg)}
+.btn:is(:hover,:focus-visible)::before,.nm-btn:is(:hover,:focus-visible)::before{animation:sheen .65s ease-out}
+@keyframes sheen{100%{transform:translateX(420%) skewX(-20deg)}}
+.auth{animation:card-in .72s cubic-bezier(.16,1,.3,1) both}
+.auth>*,.hero-copy>*{animation:line-in .53s cubic-bezier(.18,.8,.26,1) backwards}
+.auth>:nth-child(2),.hero-copy>:nth-child(2){animation-delay:.11s}
+.auth>:nth-child(3),.hero-copy>:nth-child(3){animation-delay:.18s}
+.auth>:nth-child(4),.hero-copy>:nth-child(4){animation-delay:.25s}
+.auth>:nth-child(5),.hero-copy>:nth-child(5){animation-delay:.32s}
+.auth>:nth-child(n+6),.hero-copy>:nth-child(n+6){animation-delay:.38s}
+.hero .phone{animation:card-in .9s .15s cubic-bezier(.16,1,.3,1) both}
+.cta-band img{animation:lift 3.4s ease-in-out infinite}
+@keyframes card-in{0%{opacity:0;transform:translateY(29px) rotateX(8deg) scale(.97)}100%{opacity:1;transform:none}}
+@keyframes line-in{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
+@keyframes lift{0%,60%,100%{transform:none}28%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 `;
 
