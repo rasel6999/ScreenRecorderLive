@@ -29,6 +29,11 @@
       android:supportsRtl="true"
       android:theme="@style/Theme.ScreenRecorderLive">
 
+    <!-- AdMob app ID. Ad unit IDs and test mode come from the website's admin panel. -->
+    <meta-data
+        android:name="com.google.android.gms.ads.APPLICATION_ID"
+        android:value="ca-app-pub-5768679076619555~9240835152" />
+
     <activity
         android:name=".MainActivity"
         android:exported="true"

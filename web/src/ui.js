@@ -398,6 +398,7 @@ export function adminPage(c, saved) {
     <form method="post" action="/rasel/save" class="admin-form">
       ${section("ads", "ads", "Ads", "AdMob app and ad unit IDs.", `
         <label class="switch"><input type="checkbox" name="adsEnabled" ${c.adsEnabled ? "checked" : ""}><span class="track nm-in"><i class="knob nm"></i></span><span>Show ads in the app</span></label>
+        <label class="switch"><input type="checkbox" name="adsTest" ${c.adsTest ? "checked" : ""}><span class="track nm-in"><i class="knob nm"></i></span><span>Test ads (Google sample ads, no earnings — turn off before release)</span></label>
         ${text("admobAppId", "AdMob app ID", "ca-app-pub-0000000000000000~0000000000")}
         <div class="two">
           ${text("bannerId", "Banner", "ca-app-pub-…/…")}

@@ -19,6 +19,8 @@ ffmpeg = "8.1.2-1.5.14"
 media3 = "1.8.0"
 
 [libraries]
+play-services-ads = { module = "com.google.android.gms:play-services-ads", version = "25.5.0" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version = "4.0.0" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }

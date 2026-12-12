@@ -6,6 +6,8 @@ import { landingPage, privacyPage, loginPage, adminPage, notFoundPage, setupPage
 const DEFAULT_CONFIG = {
   // Ads
   adsEnabled: false,
+  /** Use Google's sample ad units instead of the real ones. */
+  adsTest: true,
   admobAppId: "ca-app-pub-5768679076619555~9240835152",
   bannerId: "ca-app-pub-5768679076619555/6179557546",
   interstitialId: "ca-app-pub-5768679076619555/7770026721",
@@ -28,6 +30,7 @@ const DEFAULT_CONFIG = {
 
 const FIELDS = {
   adsEnabled: "bool",
+  adsTest: "bool",
   admobAppId: "str",
   bannerId: "str",
   interstitialId: "str",
@@ -89,6 +92,7 @@ async function apiConfig(env) {
   const body = {
     ads: {
       enabled: c.adsEnabled,
+      test: c.adsTest,
       appId: c.admobAppId,
       banner: c.bannerId,
       interstitial: c.interstitialId,

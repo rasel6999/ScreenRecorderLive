@@ -74,4 +74,6 @@ dependencies {
   implementation(libs.bundles.camerax)
   implementation(libs.mlkit.segmentation)
   implementation(libs.bundles.media3)
+  implementation(libs.play.services.ads)
+  implementation(libs.ump)
 }

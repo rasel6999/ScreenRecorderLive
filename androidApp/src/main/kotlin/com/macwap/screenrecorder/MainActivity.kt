@@ -34,6 +34,18 @@ import com.macwap.screenrecorder.platform.AndroidVideoLibrary
 import com.macwap.screenrecorder.service.RecorderBus
 import com.macwap.screenrecorder.service.RecorderService
 import com.macwap.screenrecorder.ui.App
+import com.macwap.screenrecorder.ads.AdBanner
+import com.macwap.screenrecorder.ads.Ads
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import java.lang.ref.WeakReference
 
 class MainActivity : ComponentActivity() {
@@ -150,7 +162,17 @@ class MainActivity : ComponentActivity() {
       library = AndroidVideoLibrary(this) { current.get() },
     )
     setContent {
-      App(services)
+      Column(Modifier.fillMaxSize()) {
+        // The banner sits below the app and takes the navigation bar space, so the app does not pad for it twice.
+        val bannerOn = Ads.config.collectAsState().value.enabled && Ads.ready.collectAsState().value
+        Box(
+          Modifier.weight(1f).fillMaxWidth()
+            .then(if (bannerOn) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+        ) { App(services) }
+        AdBanner()
+      }
+      val recorder by RecorderBus.state.collectAsState()
+      LaunchedEffect(recorder.savedCount) { Ads.onSavedCount(recorder.savedCount) }
       // Dark icons on a light look, light icons on a dark one.
       val dark = Palette.isDark
       LaunchedEffect(dark) {
@@ -160,6 +182,7 @@ class MainActivity : ComponentActivity() {
       }
     }
     if (savedInstanceState == null) handleIntent(intent)
+    Ads.start(this, coldStart = savedInstanceState == null, showAppOpen = intent?.action != ACTION_QUICK_RECORD)
   }
 
   override fun onSaveInstanceState(outState: Bundle) {
@@ -176,6 +199,7 @@ class MainActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     current = WeakReference(this)
+    Ads.maybeShowInterstitial(this, RecorderBus.state.value.isActive)
   }
 
   override fun onDestroy() {
