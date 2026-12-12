@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,13 +56,16 @@ import com.macwap.screenrecorder.model.RecorderSettings
 import com.macwap.screenrecorder.model.SessionMode
 
 /**
- * The options sheet shown before a recording or live starts, in the spirit of One UI's
- * "Start recording?" sheet. Every choice is saved, so the next sheet opens the same way.
+ * The options sheet shown before a recording or live starts, laid out like One UI's
+ * "Start recording with Screen recorder?" dialog: area, audio, taps, then our own extras.
+ * Every choice is saved, so the next sheet opens the same way. Android's own screen
+ * sharing prompt can only come after this, once Start is pressed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StartSheet(services: AppServices, mode: SessionMode) {
   val s by services.settings.settings.collectAsState()
+  val state by services.engine.state.collectAsState()
   val caps = services.engine.capabilities
   val repo = services.settings
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -74,30 +79,51 @@ fun StartSheet(services: AppServices, mode: SessionMode) {
   ) {
     Column(
       Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-        .padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding(),
+        .padding(horizontal = 22.dp).padding(bottom = 12.dp).navigationBarsPadding(),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Text(
-        if (live) "Go live on ${s.livePlatform.label}?" else "Start recording?",
-        fontSize = 22.sp,
+        if (live) "Go live on ${s.livePlatform.label} with Screen Recorder Live?"
+        else "Start recording with Screen Recorder Live?",
+        fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
         color = Palette.Text,
+        lineHeight = 26.sp,
       )
       Text("${s.resolution}p  ·  ${s.fps} fps", fontSize = 13.sp, color = Palette.TextDim)
 
-      Spacer(Modifier.height(2.dp))
-      Text("Sound", color = Palette.Text, fontWeight = FontWeight.SemiBold)
+      SectionLabel("Area to record")
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AudioColumn("Full screen", AppIcons.Fullscreen, selected = true, Modifier.weight(1f)) {}
+        Spacer(Modifier.weight(1f))
+      }
+
+      SectionLabel("Audio to record")
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         caps.audioModes.forEach { m ->
-          AudioColumn(m.label, m.icon(), selected = s.audioMode == m, Modifier.weight(1f)) {
+          AudioColumn(m.shortLabel(), m.icon(), selected = s.audioMode == m, Modifier.weight(1f)) {
             repo.update { it.copy(audioMode = m) }
           }
         }
       }
 
+      if (caps.supportsShowTouches) {
+        Row(
+          Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.SurfaceHigh)
+            .clickable { services.engine.openShowTouchesSettings() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(Modifier.weight(1f)) {
+            Text("Show taps and touches", color = Palette.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text("Opens Developer options, where Android keeps this switch", color = Palette.TextDim, fontSize = 12.sp)
+          }
+          Text("Open", color = Palette.Accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        }
+      }
+
       if (mode != SessionMode.LIVE) {
-        Spacer(Modifier.height(2.dp))
-        Text("File size", color = Palette.Text, fontWeight = FontWeight.SemiBold)
+        SectionLabel("File size")
         FileSizeChoices(services, s)
       }
 
@@ -119,44 +145,65 @@ fun StartSheet(services: AppServices, mode: SessionMode) {
         }
       }
 
-      if (caps.supportsShowTouches) {
-        GlassCard(padding = 12.dp) {
-          SettingValue("Show taps", "Open settings", AppIcons.TouchApp, Palette.Green) {
-            services.engine.openShowTouchesSettings()
-          }
-          Text(
-            "Android lets only its own settings turn this on. This opens Developer options, where you can switch on \"Show taps\".",
-            color = Palette.TextDim,
-            fontSize = 12.sp,
-          )
-        }
+      if (caps.systemSharePrompt) {
+        Text(
+          if (state.screenReady) {
+            "Screen access is still on from your last recording, so this starts straight away."
+          } else {
+            "After you tap Start, Android asks once to allow screen sharing. Every app has to show it. " +
+              "If it offers a choice, pick \"Share entire screen\". With \"Stay ready after recording\" on, it won't ask again next time."
+          },
+          color = Palette.TextDim,
+          fontSize = 12.sp,
+          lineHeight = 16.sp,
+        )
       }
 
-      Spacer(Modifier.height(4.dp))
-      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+      // One UI style buttons: two text buttons split by a thin line.
+      Row(
+        Modifier.fillMaxWidth().height(56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
         Box(
-          Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(18.dp))
-            .border(1.dp, Palette.Stroke, RoundedCornerShape(18.dp))
-            .clickable { services.cancelStart() },
+          Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).clickable { services.cancelStart() },
           contentAlignment = Alignment.Center,
         ) {
-          Text("Cancel", color = Palette.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+          Text("Cancel", color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
-        GradientButton(
-          if (live) "Go live" else "Start",
-          modifier = Modifier.weight(1.6f),
-          icon = if (live) AppIcons.Live else AppIcons.Videocam,
-        ) { services.confirmStart() }
+        Box(Modifier.width(1.dp).height(22.dp).background(Palette.Stroke))
+        Box(
+          Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).clickable { services.confirmStart() },
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            if (live) "Go live" else "Start recording",
+            color = Palette.Accent,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+          )
+        }
       }
       Text(
         "You can turn this sheet off in Settings.",
         color = Palette.TextDim,
-        fontSize = 12.sp,
+        fontSize = 11.sp,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
       )
     }
   }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+  Text(text, color = Palette.TextDim, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+}
+
+private fun com.macwap.screenrecorder.model.AudioMode.shortLabel(): String = when (this) {
+  com.macwap.screenrecorder.model.AudioMode.NONE -> "None"
+  com.macwap.screenrecorder.model.AudioMode.INTERNAL -> "Media"
+  com.macwap.screenrecorder.model.AudioMode.MIX -> "Media and mic"
+  com.macwap.screenrecorder.model.AudioMode.MIC -> "Mic"
 }
 
 @Composable

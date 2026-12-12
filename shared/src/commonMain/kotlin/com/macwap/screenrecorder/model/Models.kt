@@ -221,6 +221,8 @@ data class PlatformCapabilities(
   /** Live on more than one platform at the same time. */
   val supportsMultiStream: Boolean = false,
   val supportsChatOverlay: Boolean = false,
+  /** The system asks the user to allow screen sharing after our own options sheet. */
+  val systemSharePrompt: Boolean = false,
   val notes: String = "",
 )
 
