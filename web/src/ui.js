@@ -695,20 +695,21 @@ main,.footer{position:relative;z-index:1}
 
 /* ---- Motion ---- */
 body{--pearl:clamp(40px,6.2vmin,72px);--track:calc(var(--pearl) / 2 + 6px)}
-.orbs{position:fixed;inset:var(--track);pointer-events:none;z-index:0}
-.orbs i{position:absolute;display:block;width:var(--size);height:var(--size);border-radius:50%;left:var(--x);top:var(--y);transform:translate(-50%,-50%);background:radial-gradient(circle at 30% 22%,#fff 1%,#f6f8fb 16%,#dbe2ec 41%,#b3bfcf 70%,#8e9cb0 90%,#b9c4d2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.47),2px 5px 9px rgba(76,90,110,.2)}
+.orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.orbs i{position:absolute;display:block;width:var(--size);height:var(--size);border-radius:50%;left:0;top:0;transform:translate3d(var(--px,-200px),var(--py,-200px),0);transition:transform var(--dur,30s) cubic-bezier(.45,0,.55,1);will-change:transform;background:radial-gradient(circle at 30% 22%,#fff 1%,#f6f8fb 16%,#dbe2ec 41%,#b3bfcf 70%,#8e9cb0 90%,#b9c4d2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.47),2px 5px 9px rgba(76,90,110,.2)}
 [data-theme=dark] .orbs i{background:radial-gradient(circle at 30% 22%,#9aa6b8 1%,#5d6779 18%,#353c49 45%,#22272f 75%,#151920 92%,#2a303a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),2px 6px 12px rgba(0,0,0,.45)}
 @media (prefers-color-scheme:dark){[data-theme=auto] .orbs i{background:radial-gradient(circle at 30% 22%,#9aa6b8 1%,#5d6779 18%,#353c49 45%,#22272f 75%,#151920 92%,#2a303a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),2px 6px 12px rgba(0,0,0,.45)}}
-.orbs i:nth-child(1){--size:var(--pearl);--x:12%;--y:0%;--delay:-1s}
-.orbs i:nth-child(2){--size:calc(var(--pearl)*.88);--x:100%;--y:14%;--delay:-8s}
-.orbs i:nth-child(3){--size:calc(var(--pearl)*.97);--x:88%;--y:100%;--delay:-15s}
-.orbs i:nth-child(4){--size:calc(var(--pearl)*.91);--x:0%;--y:86%;--delay:-22s}
+.orbs i:nth-child(1){--size:var(--pearl)}
+.orbs i:nth-child(2){--size:calc(var(--pearl)*.88)}
+.orbs i:nth-child(3){--size:calc(var(--pearl)*.97)}
+.orbs i:nth-child(4){--size:calc(var(--pearl)*.91)}
 .mark{position:relative;isolation:isolate}
 .mark::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:15px;opacity:0;pointer-events:none}
 .auth-ic.mark{width:64px;height:64px;border-radius:50%;color:var(--accent);background:linear-gradient(145deg,var(--hi),var(--bg2));box-shadow:-5px -5px 12px var(--hi),6px 7px 13px var(--lo)}
 .auth-ic.mark::after{border-radius:50%}
 .cam-mark{width:36px;height:36px}
-.input{position:relative;border:2px solid transparent;background:linear-gradient(145deg,var(--bg2),var(--bg)) padding-box,linear-gradient(110deg,var(--lo) 0%,var(--bg2) 30%,#f2a493 40%,#ff6b5b 45%,#fff1ec 47%,#f0453b 50%,var(--lo) 59%,var(--lo) 100%) border-box;background-size:100% 100%,240% 100%}
+.input{position:relative;overflow:hidden;border:1.5px solid transparent;background:linear-gradient(145deg,var(--bg2),var(--bg)) padding-box,linear-gradient(110deg,var(--lo) 0%,var(--lo) 38%,rgba(255,107,91,.55) 50%,var(--lo) 62%,var(--lo) 100%) border-box;background-size:100% 100%,260% 100%}
+.input::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,107,91,.07) 45%,rgba(255,255,255,.16) 50%,rgba(255,107,91,.07) 55%,transparent 70%);background-size:260% 100%;background-position:100% 50%}
 .input:focus-within{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent);box-shadow:var(--in),0 0 12px rgba(255,107,91,.22)}
 .input>svg{transition:transform .24s ease,color .24s ease}
 .input:focus-within>svg{transform:translateY(-1px) scale(1.1)}
@@ -718,18 +719,12 @@ body{--pearl:clamp(40px,6.2vmin,72px);--track:calc(var(--pearl) / 2 + 6px)}
 .center{perspective:1100px}
 .auth{transform-origin:50% 54%}
 @media (prefers-reduced-motion:no-preference){
-  .orbs i{animation:edge-travel 28s linear var(--delay) infinite}
-  @keyframes edge-travel{0%,100%{left:0;top:0}25%{left:100%;top:0}50%{left:100%;top:100%}75%{left:0;top:100%}}
-  @supports (offset-path:inset(0 round 30px)){
-    .orbs i{left:0;top:0;transform:none;offset-path:inset(0 round 30px);offset-anchor:center;offset-rotate:0deg;animation-name:pearl-circuit}
-    @keyframes pearl-circuit{from{offset-distance:0%}to{offset-distance:100%}}
-  }
   .mark::after{animation:signal-wave 3.4s ease-out infinite}
   .cam-mark,.brand .mark img{animation:signal-lift 3.4s ease-in-out infinite}
   .cam-dot{transform-origin:9px 12px;animation:rec-dot 1.7s ease-in-out infinite}
-  .input{animation:field-glide 5s ease-in-out infinite}
-  .field:nth-of-type(2n) .input{animation-delay:-2.5s}
-  .auth .field .input{animation:line-in 530ms cubic-bezier(.18,.8,.26,1) backwards,field-glide 5s ease-in-out infinite;animation-delay:.18s,0s}
+  .input{animation:field-light 9s ease-in-out infinite}
+  .input::before{animation:field-sheen 9s ease-in-out infinite}
+  .auth .field .input{animation:line-in 530ms cubic-bezier(.18,.8,.26,1) backwards,field-light 9s ease-in-out infinite;animation-delay:.18s,0s}
   .btn::before,.nm-btn::before{content:"";position:absolute;inset:0;width:35%;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,255,255,.34),transparent);transform:translateX(-140%) skewX(-20deg)}
   .btn:is(:hover,:focus-visible)::before,.nm-btn:is(:hover,:focus-visible)::before{animation:button-light 650ms ease-out}
   .auth{animation:card-in 720ms cubic-bezier(.16,1,.3,1) both}
@@ -746,7 +741,8 @@ body{--pearl:clamp(40px,6.2vmin,72px);--track:calc(var(--pearl) / 2 + 6px)}
   @keyframes signal-lift{0%,60%,100%{transform:none}28%{transform:translateY(-2px)}}
   @keyframes rec-dot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.62);opacity:.55}}
   @keyframes button-light{to{transform:translateX(420%) skewX(-20deg)}}
-  @keyframes field-glide{0%,100%{background-position:0 0,0% 50%}50%{background-position:0 0,100% 50%}}
+  @keyframes field-light{0%{background-position:0 0,100% 50%}55%,100%{background-position:0 0,0% 50%}}
+  @keyframes field-sheen{0%{background-position:100% 50%}55%,100%{background-position:0% 50%}}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 `;
@@ -770,6 +766,11 @@ const JS = `
     var i=b.parentNode.querySelector("input");var show=i.type==="password";i.type=show?"text":"password";
     b.setAttribute("aria-label",show?"Hide password":"Show password");
     b.innerHTML=show?${JSON.stringify(icon("eye", 18))}:${JSON.stringify(icon("eyeOff", 18))};})});
+  var orbs=document.querySelectorAll(".orbs i"), still=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function spot(el){var sz=el.offsetWidth||60;return [Math.random()*(innerWidth-sz),Math.random()*(innerHeight-sz)]}
+  function drift(el,first){var p=spot(el),d=first?0:22+Math.random()*16;el.style.setProperty("--dur",d+"s");el.style.setProperty("--px",p[0]+"px");el.style.setProperty("--py",p[1]+"px");
+    if(!still)setTimeout(function(){drift(el)},first?60:d*1000)}
+  orbs.forEach(function(el){drift(el,true)});
   var items=document.querySelectorAll(".reveal");
   if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12});items.forEach(function(el){io.observe(el)})}
   else items.forEach(function(el){el.classList.add("in")});
