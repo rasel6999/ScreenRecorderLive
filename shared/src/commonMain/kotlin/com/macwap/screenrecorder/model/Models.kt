@@ -14,6 +14,18 @@ enum class FacecamBackground(val label: String) {
   BLUR("Blur"),
   COLOR("Color"),
   GRADIENT("Gradient"),
+  IMAGE("Image"),
+}
+
+/**
+ * File size presets. Each one scales the bitrate for the chosen resolution and frame rate.
+ * Recording uses H.265 when the phone's encoder has it, which needs about 40% less bitrate
+ * than H.264 for the same picture.
+ */
+enum class FileSize(val label: String, val detail: String, val factor: Double) {
+  SMALL("Small", "Smallest file. Text stays readable, fast motion looks a little softer", 0.45),
+  MEDIUM("Medium", "Good balance of size and quality", 0.7),
+  HIGH("High", "Best quality, biggest file", 1.0),
 }
 
 enum class FacecamShape(val label: String) { CIRCLE("Circle"), ROUNDED("Rounded"), SQUARE("Square") }
@@ -58,6 +70,9 @@ data class RecorderSettings(
   val fps: Int = 30,
   /** Video bitrate in kbps. 0 means automatic. */
   val bitrateKbps: Int = 0,
+  val fileSize: FileSize = FileSize.MEDIUM,
+  /** Show the options sheet before every recording or live. */
+  val askBeforeStart: Boolean = true,
   val orientation: VideoOrientation = VideoOrientation.PORTRAIT,
   val audioMode: AudioMode = AudioMode.MIX,
   val countdownSec: Int = 3,
@@ -69,6 +84,8 @@ data class RecorderSettings(
   val facecamColor: Long = FacecamColors.first(),
   val facecamMirror: Boolean = true,
   val facecamBorder: Boolean = true,
+  /** Path of the picture used by [FacecamBackground.IMAGE]. */
+  val facecamImage: String = "",
   val fullScreenAspect: Boolean = true,
   val watermark: String = "",
   val recordWhileLive: Boolean = false,
@@ -80,8 +97,8 @@ data class RecorderSettings(
   val customServer: String = "",
   val customKey: String = "",
 ) {
-  /** Video bitrate in bits per second. */
-  fun videoBitrate(): Int {
+  /** Video bitrate in bits per second. [hevc] lowers it, since H.265 needs less for the same quality. */
+  fun videoBitrate(hevc: Boolean = false): Int {
     if (bitrateKbps > 0) return bitrateKbps * 1000
     val base = when {
       resolution <= 480 -> 1_500_000
@@ -89,7 +106,18 @@ data class RecorderSettings(
       resolution <= 1080 -> 8_000_000
       else -> 14_000_000
     }
-    return if (fps >= 50) (base * 1.5).toInt() else base
+    val fpsFactor = if (fps >= 50) 1.5 else if (fps <= 24) 0.85 else 1.0
+    val codecFactor = if (hevc) 0.6 else 1.0
+    return (base * fpsFactor * fileSize.factor * codecFactor).toInt().coerceAtLeast(500_000)
+  }
+
+  /** Bitrate for a given preset, for showing estimates next to each option. */
+  fun videoBitrateFor(size: FileSize, hevc: Boolean): Int = copy(fileSize = size, bitrateKbps = 0).videoBitrate(hevc)
+
+  /** Largest expected size of one minute of video, in megabytes. Still screens usually come out smaller. */
+  fun megabytesPerMinute(size: FileSize = fileSize, hevc: Boolean = false): Int {
+    val bits = videoBitrateFor(size, hevc) + 128_000
+    return (bits / 8.0 * 60 / 1_000_000).toInt().coerceAtLeast(1)
   }
 
   fun serverFor(platform: LivePlatform): String = when (platform) {
@@ -137,6 +165,10 @@ data class PlatformCapabilities(
   val supportsCountdown: Boolean = true,
   /** Mic mute and audio source switching while a session runs. */
   val supportsLiveAudioControls: Boolean = false,
+  /** Recordings are saved as H.265 (HEVC), which makes smaller files. */
+  val supportsHevc: Boolean = false,
+  /** A picture from the gallery can be picked as the facecam background. */
+  val supportsImagePick: Boolean = false,
   val notes: String = "",
 )
 

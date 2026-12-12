@@ -41,6 +41,7 @@ import com.macwap.screenrecorder.overlay.FloatingControls
 import com.macwap.screenrecorder.platform.AndroidKeyValueStore
 import com.macwap.screenrecorder.ui.formatElapsed
 import com.pedro.common.ConnectChecker
+import com.pedro.common.VideoCodec
 import com.pedro.encoder.input.gl.render.filters.`object`.TextFilterRender
 import com.pedro.encoder.input.sources.audio.AudioSource
 import com.pedro.encoder.input.sources.audio.InternalAudioSource
@@ -283,16 +284,32 @@ class RecorderService : LifecycleService(), ConnectChecker {
     // MediaProjection only sends frames when the screen changes; force a steady frame rate.
     s.getGlInterface().setForceRender(true, settings.fps)
     val rotation = if (settings.orientation == VideoOrientation.PORTRAIT) 90 else 0
+    // H.265 makes much smaller files. Live servers expect H.264, so it is used for recordings only.
+    var hevc = mode == SessionMode.RECORD && com.macwap.screenrecorder.platform.Codecs.hasHevcEncoder
     for ((w, h) in VideoSize.candidates(this, settings)) {
-      val videoOk = runCatching {
-        s.prepareVideo(w, h, settings.videoBitrate(), settings.fps, 2, rotation)
-      }.getOrElse { Log.w(TAG, "prepareVideo $w x $h failed", it); false }
+      var videoOk = false
+      if (hevc) {
+        videoOk = runCatching {
+          s.setVideoCodec(VideoCodec.H265)
+          s.prepareVideo(w, h, settings.videoBitrate(hevc = true), settings.fps, 2, rotation)
+        }.getOrElse { Log.w(TAG, "H.265 prepareVideo $w x $h failed", it); false }
+        if (!videoOk) {
+          hevc = false
+          runCatching { s.setVideoCodec(VideoCodec.H264) }
+        }
+      }
+      if (!videoOk) {
+        val bitrate = if (mode == SessionMode.RECORD) settings.videoBitrate() else liveBitrate()
+        videoOk = runCatching {
+          s.prepareVideo(w, h, bitrate, settings.fps, 2, rotation)
+        }.getOrElse { Log.w(TAG, "prepareVideo $w x $h failed", it); false }
+      }
       if (!videoOk) continue
       val audioOk = runCatching {
         s.prepareAudio(SAMPLE_RATE, true, AUDIO_BITRATE, echoCanceler = settings.audioMode == AudioMode.MIC, noiseSuppressor = false)
       }.getOrElse { Log.w(TAG, "prepareAudio failed", it); false }
       if (!audioOk) break
-      Log.i(TAG, "Prepared ${w}x$h rotation=$rotation fps=${settings.fps}")
+      Log.i(TAG, "Prepared ${w}x$h rotation=$rotation fps=${settings.fps} hevc=$hevc")
       outputSize = if (rotation == 90) h to w else w to h
       return s
     }
@@ -371,10 +388,13 @@ class RecorderService : LifecycleService(), ConnectChecker {
     })
   }
 
+  /** Live keeps full quality; the file size presets are for recordings. */
+  private fun liveBitrate(): Int = settings.copy(fileSize = com.macwap.screenrecorder.model.FileSize.HIGH).videoBitrate()
+
   private fun startLive(s: GenericStream) {
     val url = settings.liveUrl() ?: throw IllegalStateException("Stream key is missing")
     bitrateAdapter = BitrateAdapter { bitrate -> stream?.setVideoBitrateOnFly(bitrate) }.apply {
-      setMaxBitrate(settings.videoBitrate() + AUDIO_BITRATE)
+      setMaxBitrate(liveBitrate() + AUDIO_BITRATE)
     }
     s.getStreamClient().setReTries(10)
     RecorderBus.update { it.copy(liveStatus = LiveStatus.CONNECTING) }

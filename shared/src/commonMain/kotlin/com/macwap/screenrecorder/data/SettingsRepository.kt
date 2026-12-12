@@ -4,6 +4,7 @@ import com.macwap.screenrecorder.model.AudioMode
 import com.macwap.screenrecorder.model.FacecamBackground
 import com.macwap.screenrecorder.model.FacecamShape
 import com.macwap.screenrecorder.model.FacecamSize
+import com.macwap.screenrecorder.model.FileSize
 import com.macwap.screenrecorder.model.LivePlatform
 import com.macwap.screenrecorder.model.RecorderSettings
 import com.macwap.screenrecorder.model.VideoOrientation
@@ -35,6 +36,8 @@ class SettingsRepository(private val store: KeyValueStore) {
       resolution = store.getInt(K_RES, d.resolution),
       fps = store.getInt(K_FPS, d.fps),
       bitrateKbps = store.getInt(K_BITRATE, d.bitrateKbps),
+      fileSize = enumOr(store.getString(K_FILE_SIZE, d.fileSize.name), d.fileSize),
+      askBeforeStart = store.getBoolean(K_ASK, d.askBeforeStart),
       orientation = enumOr(store.getString(K_ORIENT, d.orientation.name), d.orientation),
       audioMode = enumOr(store.getString(K_AUDIO, d.audioMode.name), d.audioMode),
       countdownSec = store.getInt(K_COUNTDOWN, d.countdownSec),
@@ -46,6 +49,7 @@ class SettingsRepository(private val store: KeyValueStore) {
       facecamColor = store.getString(K_FC_COLOR, d.facecamColor.toString()).toLongOrNull() ?: d.facecamColor,
       facecamMirror = store.getBoolean(K_FC_MIRROR, d.facecamMirror),
       facecamBorder = store.getBoolean(K_FC_BORDER, d.facecamBorder),
+      facecamImage = store.getString(K_FC_IMAGE, d.facecamImage),
       fullScreenAspect = store.getBoolean(K_FULL, d.fullScreenAspect),
       watermark = store.getString(K_WATERMARK, d.watermark),
       recordWhileLive = store.getBoolean(K_REC_LIVE, d.recordWhileLive),
@@ -63,6 +67,8 @@ class SettingsRepository(private val store: KeyValueStore) {
     store.putInt(K_RES, s.resolution)
     store.putInt(K_FPS, s.fps)
     store.putInt(K_BITRATE, s.bitrateKbps)
+    store.putString(K_FILE_SIZE, s.fileSize.name)
+    store.putBoolean(K_ASK, s.askBeforeStart)
     store.putString(K_ORIENT, s.orientation.name)
     store.putString(K_AUDIO, s.audioMode.name)
     store.putInt(K_COUNTDOWN, s.countdownSec)
@@ -74,6 +80,7 @@ class SettingsRepository(private val store: KeyValueStore) {
     store.putString(K_FC_COLOR, s.facecamColor.toString())
     store.putBoolean(K_FC_MIRROR, s.facecamMirror)
     store.putBoolean(K_FC_BORDER, s.facecamBorder)
+    store.putString(K_FC_IMAGE, s.facecamImage)
     store.putBoolean(K_FULL, s.fullScreenAspect)
     store.putString(K_WATERMARK, s.watermark)
     store.putBoolean(K_REC_LIVE, s.recordWhileLive)
@@ -93,6 +100,9 @@ class SettingsRepository(private val store: KeyValueStore) {
     const val K_RES = "resolution"
     const val K_FPS = "fps"
     const val K_BITRATE = "bitrate_kbps"
+    const val K_FILE_SIZE = "file_size"
+    const val K_ASK = "ask_before_start"
+    const val K_FC_IMAGE = "facecam_image"
     const val K_ORIENT = "orientation"
     const val K_AUDIO = "audio_mode"
     const val K_COUNTDOWN = "countdown"

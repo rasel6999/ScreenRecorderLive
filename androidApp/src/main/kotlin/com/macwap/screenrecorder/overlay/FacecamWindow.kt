@@ -60,6 +60,8 @@ class FacecamWindow(
   private val mirror = settings.facecamMirror
   private val border = settings.facecamBorder && bgMode != FacecamBackground.REMOVE
   private val bgColor = settings.facecamColor.toInt()
+  private val bgImage: Bitmap? =
+    if (bgMode == FacecamBackground.IMAGE) loadBackgroundImage(settings.facecamImage) else null
   private var size = settings.facecamSize
 
   private val params = overlayParams(widthFor(size), heightFor(size)).apply {
@@ -158,7 +160,7 @@ class FacecamWindow(
         .build(),
     )
     segmenter = seg
-    val compositor = Compositor(bgMode, bgColor)
+    val compositor = Compositor(bgMode, bgColor, bgImage)
     val analysis = ImageAnalysis.Builder()
       .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
       .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
@@ -257,7 +259,23 @@ private class FrameView(context: Context) : View(context) {
 }
 
 /** Mixes the camera frame with a background using the person mask as alpha. */
-private class Compositor(private val mode: FacecamBackground, private val color: Int) {
+/** Reads the picked background picture at a size that is plenty for the small facecam. */
+private fun loadBackgroundImage(path: String): Bitmap? {
+  if (path.isBlank()) return null
+  return runCatching {
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeFile(path, bounds)
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= 640 && bounds.outHeight / (sample * 2) >= 640) sample *= 2
+    android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+  }.getOrNull()
+}
+
+private class Compositor(
+  private val mode: FacecamBackground,
+  private val color: Int,
+  private val image: Bitmap?,
+) {
   private var fg = IntArray(0)
   private var bg = IntArray(0)
   private var gradient: IntArray? = null
@@ -330,19 +348,30 @@ private class Compositor(private val mode: FacecamBackground, private val color:
         blurred.recycle()
       }
       FacecamBackground.COLOR -> bg.fill(color or 0xFF000000.toInt())
-      FacecamBackground.GRADIENT -> {
+      FacecamBackground.GRADIENT, FacecamBackground.IMAGE -> {
         var px = gradient
         if (px == null || gradientW != w || gradientH != h) {
           val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
           val c = Canvas(b)
-          val p = Paint()
-          p.shader = LinearGradient(
-            0f, 0f, w.toFloat(), h.toFloat(),
-            intArrayOf(0xFFFF5F6D.toInt(), 0xFF8E2DE2.toInt(), 0xFF4A00E0.toInt()),
-            null,
-            Shader.TileMode.CLAMP,
-          )
-          c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+          val p = Paint(Paint.FILTER_BITMAP_FLAG)
+          val img = image
+          if (mode == FacecamBackground.IMAGE && img != null) {
+            // Centre crop the picture to the frame.
+            val scale = maxOf(w.toFloat() / img.width, h.toFloat() / img.height)
+            val sw = (w / scale).toInt().coerceIn(1, img.width)
+            val sh = (h / scale).toInt().coerceIn(1, img.height)
+            val sx = (img.width - sw) / 2
+            val sy = (img.height - sh) / 2
+            c.drawBitmap(img, android.graphics.Rect(sx, sy, sx + sw, sy + sh), android.graphics.Rect(0, 0, w, h), p)
+          } else {
+            p.shader = LinearGradient(
+              0f, 0f, w.toFloat(), h.toFloat(),
+              intArrayOf(0xFFFF5F6D.toInt(), 0xFF8E2DE2.toInt(), 0xFF4A00E0.toInt()),
+              null,
+              Shader.TileMode.CLAMP,
+            )
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+          }
           px = IntArray(w * h)
           b.getPixels(px, 0, w, 0, 0, w, h)
           b.recycle()

@@ -21,7 +21,12 @@ import com.macwap.screenrecorder.model.RecorderState
 import com.macwap.screenrecorder.model.SessionMode
 import com.macwap.screenrecorder.service.RecorderBus
 import com.macwap.screenrecorder.service.RecorderService
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 
 /**
  * Android side of [RecorderEngine]. Starting needs an Activity for permissions and the
@@ -30,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 class AndroidRecorderEngine(
   context: Context,
   private val requestStart: (SessionMode, RecorderSettings) -> Unit,
+  private val pickImage: () -> Unit = {},
 ) : RecorderEngine {
   private val appContext = context.applicationContext
 
@@ -47,6 +53,8 @@ class AndroidRecorderEngine(
     supportsOrientation = true,
     supportsShowTouches = !isTv,
     supportsLiveAudioControls = true,
+    supportsHevc = Codecs.hasHevcEncoder,
+    supportsImagePick = !isTv,
     notes = if (isTv) {
       "Some TV boxes block screen capture or internal audio. Apps with DRM (Netflix and similar) record as a black screen."
     } else {
@@ -100,6 +108,18 @@ class AndroidRecorderEngine(
     } catch (e: Exception) {
       RecorderBus.message("Add it from the quick panel: tap the pencil button, then drag \"Record screen\" up")
     }
+  }
+
+  override fun pickFacecamImage() = pickImage()
+
+  override suspend fun loadImage(path: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    runCatching {
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeFile(path, bounds)
+      var sample = 1
+      while (bounds.outWidth / (sample * 2) >= 200 && bounds.outHeight / (sample * 2) >= 200) sample *= 2
+      BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+    }.getOrNull()
   }
 
   override fun clearMessage() = RecorderBus.update { it.copy(message = null) }

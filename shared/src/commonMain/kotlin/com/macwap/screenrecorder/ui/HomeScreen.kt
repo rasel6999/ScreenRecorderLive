@@ -70,7 +70,7 @@ import com.macwap.screenrecorder.model.VideoOrientation
 
 private enum class HomeMode(val label: String) { RECORD("Record"), LIVE("Go live") }
 
-private enum class Sheet { RESOLUTION, FPS, COUNTDOWN, ORIENTATION, AUDIO }
+private enum class Sheet { RESOLUTION, FPS, COUNTDOWN, ORIENTATION, AUDIO, SIZE }
 
 fun AudioMode.icon(): ImageVector = when (this) {
   AudioMode.NONE -> AppIcons.VolumeOff
@@ -110,10 +110,9 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
           ) {
             val s = services.settings.current
             when (homeMode) {
-              HomeMode.RECORD -> services.engine.start(SessionMode.RECORD, s)
-              HomeMode.LIVE -> services.engine.start(
+              HomeMode.RECORD -> services.requestStart(SessionMode.RECORD)
+              HomeMode.LIVE -> services.requestStart(
                 if (s.recordWhileLive) SessionMode.LIVE_AND_RECORD else SessionMode.LIVE,
-                s,
               )
             }
           }
@@ -191,6 +190,9 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
     }
     Sheet.AUDIO -> PickerSheet("Sound settings", "Choose what to record", onDismiss = { sheet = null }) {
       AudioChoices(services, state, settings) { sheet = null }
+    }
+    Sheet.SIZE -> PickerSheet("File size", "Smaller files save space but lose a little sharpness", onDismiss = { sheet = null }) {
+      FileSizeChoices(services, settings)
     }
     null -> Unit
   }
@@ -404,7 +406,10 @@ private fun QuickSettings(
     }
     Spacer(Modifier.height(10.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-      QuickTile(s.audioMode.icon(), "Sound", s.audioMode.label, Palette.Green, Modifier.weight(2f)) { onOpen(Sheet.AUDIO) }
+      QuickTile(s.audioMode.icon(), "Sound", s.audioMode.label, Palette.Green, Modifier.weight(1.4f)) { onOpen(Sheet.AUDIO) }
+      QuickTile(AppIcons.Folder, "File size", if (s.bitrateKbps > 0) "Custom" else s.fileSize.label, Palette.AccentEnd, Modifier.weight(1f)) {
+        if (enabled) onOpen(Sheet.SIZE)
+      }
       if (orientation) {
         QuickTile(AppIcons.ScreenRotation, "Orientation", s.orientation.label, Color(0xFF38BDF8), Modifier.weight(1f)) {
           if (enabled) onOpen(Sheet.ORIENTATION)
@@ -469,39 +474,7 @@ private fun FacecamCard(services: AppServices, state: RecorderState, s: Recorder
       AnimatedVisibility(visible = s.facecam || state.facecamOn) {
         Column {
           Spacer(Modifier.height(14.dp))
-          Text("Background", color = Palette.Text, fontWeight = FontWeight.SemiBold)
-          Spacer(Modifier.height(10.dp))
-          Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-          ) {
-            FacecamBackground.entries.forEach { bg ->
-              BackgroundSwatch(bg, s.facecamColor, selected = s.facecamBackground == bg) {
-                repo.update { it.copy(facecamBackground = bg) }
-              }
-            }
-          }
-          if (s.facecamBackground == FacecamBackground.COLOR) {
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-              FacecamColors.forEach { c ->
-                val sel = s.facecamColor == c
-                Box(
-                  Modifier.size(34.dp).clip(CircleShape).background(Color(c))
-                    .border(if (sel) 3.dp else 1.dp, if (sel) Palette.Accent else Palette.Stroke, CircleShape)
-                    .clickable { repo.update { it.copy(facecamColor = c) } },
-                )
-              }
-            }
-          }
-          if (s.facecamBackground != FacecamBackground.NONE) {
-            Text(
-              "Background effects use the phone's processor and may look less smooth on older phones.",
-              color = Palette.TextDim,
-              fontSize = 12.sp,
-              modifier = Modifier.padding(top = 8.dp),
-            )
-          }
+          FacecamBackgroundPicker(services, s)
           Spacer(Modifier.height(16.dp))
           Text("Shape", color = Palette.Text, fontWeight = FontWeight.SemiBold)
           Spacer(Modifier.height(8.dp))
@@ -534,32 +507,6 @@ private fun sizeName(s: FacecamSize): String = when (s) {
   FacecamSize.SMALL -> "Small"
   FacecamSize.MEDIUM -> "Medium"
   FacecamSize.LARGE -> "Large"
-}
-
-@Composable
-private fun BackgroundSwatch(bg: FacecamBackground, color: Long, selected: Boolean, onClick: () -> Unit) {
-  Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick)) {
-    val fill: Brush = when (bg) {
-      FacecamBackground.NONE -> Brush.linearGradient(listOf(Color(0xFF3A3A4A), Color(0xFF22222E)))
-      FacecamBackground.REMOVE -> Brush.linearGradient(
-        0f to Color(0xFF9CA3AF), 0.25f to Color(0xFF9CA3AF), 0.25f to Color(0xFFE5E7EB),
-        0.5f to Color(0xFFE5E7EB), 0.5f to Color(0xFF9CA3AF), 0.75f to Color(0xFF9CA3AF),
-        0.75f to Color(0xFFE5E7EB), 1f to Color(0xFFE5E7EB),
-      )
-      FacecamBackground.BLUR -> Brush.radialGradient(listOf(Color(0xFFB6C2D9), Color(0xFF55607A)))
-      FacecamBackground.COLOR -> Brush.linearGradient(listOf(Color(color), Color(color)))
-      FacecamBackground.GRADIENT -> Brush.linearGradient(listOf(Color(0xFFFF5F6D), Color(0xFF8E2DE2), Color(0xFF4A00E0)))
-    }
-    Box(
-      Modifier.size(58.dp).clip(CircleShape).background(fill)
-        .border(if (selected) 3.dp else 1.dp, if (selected) Palette.Accent else Palette.Stroke, CircleShape),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(Icons.Filled.Face, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(30.dp))
-    }
-    Spacer(Modifier.height(6.dp))
-    Text(bg.label, color = if (selected) Palette.Text else Palette.TextDim, fontSize = 12.sp)
-  }
 }
 
 @Composable
@@ -662,7 +609,7 @@ private fun LiveCard(services: AppServices, settings: RecorderSettings) {
         enabled = settings.liveUrl() != null,
       ) {
         val s = services.settings.current
-        services.engine.start(if (s.recordWhileLive) SessionMode.LIVE_AND_RECORD else SessionMode.LIVE, s)
+        services.requestStart(if (s.recordWhileLive) SessionMode.LIVE_AND_RECORD else SessionMode.LIVE)
       }
     }
   }

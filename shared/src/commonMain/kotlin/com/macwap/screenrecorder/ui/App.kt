@@ -91,6 +91,9 @@ fun App(services: AppServices) {
         }
       }
     }
+
+    val prompt by services.startPrompt.collectAsState()
+    prompt?.let { StartSheet(services, it) }
   }
 }
 

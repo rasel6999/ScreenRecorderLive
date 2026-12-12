@@ -23,7 +23,9 @@ These links always point to the newest build.
 - Pause and resume from the app, the floating bubble and the notification, also while live with a recording
 - Floating bubble with timer, pause, mic, sound source, facecam and stop buttons
 - Facecam (front camera) you can drag anywhere on screen. It shows in the video and the live stream
-- Facecam backgrounds: default, remove background, blur, solid colour, gradient (ML Kit selfie segmentation). Circle, rounded or square shape, three sizes, mirror and border options
+- Options sheet before every recording or live: sound source, file size, facecam and its background
+- File size presets (Small, Medium, High) with an estimate per minute. Recordings use H.265 when the phone has it, H.264 otherwise
+- Facecam backgrounds: default, remove background, blur, solid colour, gradient, or a picture from the gallery (ML Kit selfie segmentation). Circle, rounded or square shape, three sizes, mirror and border options
 - Countdown before recording starts
 - Text watermark
 - Notification controls and a Quick Settings tile

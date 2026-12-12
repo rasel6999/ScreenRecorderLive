@@ -32,6 +32,11 @@ interface RecorderEngine {
   val quickTileAdded: StateFlow<Boolean> get() = NoQuickTile
   /** Shows the system "Add tile?" prompt where the platform has one. */
   fun requestAddQuickTile() {}
+
+  /** Opens the gallery to pick a facecam background picture. The result is saved into settings. */
+  fun pickFacecamImage() {}
+  /** Loads a small preview of a picture saved on this device. */
+  suspend fun loadImage(path: String): ImageBitmap? = null
 }
 
 private val NoQuickTile = MutableStateFlow(false)
@@ -60,4 +65,26 @@ class AppServices(
   val engine: RecorderEngine,
   val settings: SettingsRepository,
   val library: VideoLibrary,
-)
+) {
+  /** The session the options sheet is open for, or null when it is closed. */
+  val startPrompt = MutableStateFlow<SessionMode?>(null)
+
+  /** Start from any button or the quick tile: shows the options sheet first unless it is turned off. */
+  fun requestStart(mode: SessionMode) {
+    if (engine.state.value.isActive) {
+      engine.start(mode, settings.current)
+      return
+    }
+    if (settings.current.askBeforeStart) startPrompt.value = mode else engine.start(mode, settings.current)
+  }
+
+  fun confirmStart() {
+    val mode = startPrompt.value ?: return
+    startPrompt.value = null
+    engine.start(mode, settings.current)
+  }
+
+  fun cancelStart() {
+    startPrompt.value = null
+  }
+}

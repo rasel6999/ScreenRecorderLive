@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.macwap.screenrecorder.data.AppServices
 import com.macwap.screenrecorder.model.VideoOrientation
 
-private enum class SettingsSheet { RESOLUTION, FPS, BITRATE, ORIENTATION, COUNTDOWN }
+private enum class SettingsSheet { RESOLUTION, FPS, BITRATE, ORIENTATION, COUNTDOWN, SIZE }
 
 @Composable
 fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
@@ -61,8 +61,14 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
         SettingValue("Resolution", "${s.resolution}p", AppIcons.Hd) { sheet = SettingsSheet.RESOLUTION }
         SettingValue("Frame rate", "${s.fps} fps", AppIcons.Speed, Palette.Violet) { sheet = SettingsSheet.FPS }
         SettingValue(
+          "File size",
+          if (s.bitrateKbps > 0) "Custom" else "${s.fileSize.label}, ~${s.megabytesPerMinute(hevc = caps.supportsHevc)} MB/min",
+          AppIcons.Folder,
+          Palette.Accent,
+        ) { sheet = SettingsSheet.SIZE }
+        SettingValue(
           "Bitrate",
-          if (s.bitrateKbps == 0) "Auto" else "${s.bitrateKbps / 1000.0} Mbps",
+          if (s.bitrateKbps == 0) "From file size" else "${s.bitrateKbps / 1000.0} Mbps",
           AppIcons.Movie,
           Palette.AccentEnd,
         ) { sheet = SettingsSheet.BITRATE }
@@ -105,6 +111,13 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
             tint = Palette.Violet,
           ) { v -> repo.update { it.copy(facecam = v) } }
         }
+        SettingSwitch(
+          "Options before starting",
+          s.askBeforeStart,
+          subtitle = "Show sound, file size and facecam choices before every recording",
+          icon = AppIcons.Videocam,
+          tint = Palette.Accent,
+        ) { v -> repo.update { it.copy(askBeforeStart = v) } }
         QuickTileSettingRow(services)
         if (caps.supportsShowTouches) {
           SettingValue("Show taps", "Open", AppIcons.TouchApp, Palette.Green) { services.engine.openShowTouchesSettings() }
@@ -168,9 +181,9 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
     SettingsSheet.BITRATE -> PickerSheet("Bitrate", "Higher bitrate is sharper but makes bigger files", onDismiss = { sheet = null }) {
       listOf(0, 1500, 2500, 4000, 6000, 8000, 12000, 16000).forEach { b ->
         ChoiceRow(
-          if (b == 0) "Auto" else "${b / 1000.0} Mbps",
+          if (b == 0) "From file size" else "${b / 1000.0} Mbps",
           s.bitrateKbps == b,
-          detail = if (b == 0) "${s.copy(bitrateKbps = 0).videoBitrate() / 1000} kbps for these settings" else null,
+          detail = if (b == 0) "${s.copy(bitrateKbps = 0).videoBitrate(caps.supportsHevc) / 1000} kbps for these settings" else null,
           icon = AppIcons.Movie,
           tint = Palette.AccentEnd,
         ) {
@@ -178,6 +191,9 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
           sheet = null
         }
       }
+    }
+    SettingsSheet.SIZE -> PickerSheet("File size", "Smaller files save space but lose a little sharpness", onDismiss = { sheet = null }) {
+      FileSizeChoices(services, s)
     }
     SettingsSheet.ORIENTATION -> PickerSheet("Orientation", onDismiss = { sheet = null }) {
       VideoOrientation.entries.forEach { o ->

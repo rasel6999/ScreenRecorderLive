@@ -13,7 +13,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.macwap.screenrecorder.model.FacecamBackground
+import java.io.File
 import androidx.core.content.ContextCompat
 import com.macwap.screenrecorder.data.AppServices
 import com.macwap.screenrecorder.data.SettingsRepository
@@ -70,6 +75,44 @@ class MainActivity : ComponentActivity() {
     moveTaskToBack(true)
   }
 
+  private val imagePicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    if (uri != null) saveFacecamImage(uri)
+  }
+
+  /** Copies the picked picture into app storage, scaled down, so it keeps working later. */
+  private fun saveFacecamImage(uri: Uri) {
+    Thread {
+      val path = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 1280 || bounds.outHeight / (sample * 2) >= 1280) sample *= 2
+        val bmp = contentResolver.openInputStream(uri)?.use {
+          BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: return@runCatching null
+        // A new name each time, so screens showing the old picture refresh.
+        filesDir.listFiles { f -> f.name.startsWith("facecam_bg") }?.forEach { it.delete() }
+        val file = File(filesDir, "facecam_bg_${System.currentTimeMillis()}.jpg")
+        file.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        bmp.recycle()
+        file.absolutePath
+      }.getOrNull()
+      runOnUiThread {
+        if (path == null) {
+          RecorderBus.message("Could not open that picture")
+        } else {
+          settingsRepo.update { it.copy(facecamImage = path, facecamBackground = FacecamBackground.IMAGE) }
+        }
+      }
+    }.start()
+  }
+
+  private fun pickFacecamImage() {
+    runCatching {
+      imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }.onFailure { RecorderBus.message("No photo picker on this device") }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge(
@@ -79,7 +122,11 @@ class MainActivity : ComponentActivity() {
     current = WeakReference(this)
     settingsRepo = SettingsRepository(AndroidKeyValueStore(this))
     services = AppServices(
-      engine = AndroidRecorderEngine(this) { mode, settings -> startFlow(mode, settings) },
+      engine = AndroidRecorderEngine(
+        this,
+        requestStart = { mode, settings -> startFlow(mode, settings) },
+        pickImage = { pickFacecamImage() },
+      ),
       settings = settingsRepo,
       library = AndroidVideoLibrary(this) { current.get() },
     )
@@ -106,7 +153,7 @@ class MainActivity : ComponentActivity() {
   private fun handleIntent(intent: Intent?) {
     if (intent?.action == ACTION_QUICK_RECORD) {
       setIntent(Intent(this, MainActivity::class.java))
-      if (!RecorderBus.state.value.isActive) startFlow(SessionMode.RECORD, settingsRepo.current)
+      if (!RecorderBus.state.value.isActive) services.requestStart(SessionMode.RECORD)
     }
   }
 
