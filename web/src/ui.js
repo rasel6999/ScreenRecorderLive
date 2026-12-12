@@ -708,8 +708,8 @@ body{--pearl:clamp(40px,6.2vmin,72px);--track:calc(var(--pearl) / 2 + 6px)}
 .auth-ic.mark{width:64px;height:64px;border-radius:50%;color:var(--accent);background:linear-gradient(145deg,var(--hi),var(--bg2));box-shadow:-5px -5px 12px var(--hi),6px 7px 13px var(--lo)}
 .auth-ic.mark::after{border-radius:50%}
 .cam-mark{width:36px;height:36px}
-.input{position:relative;overflow:hidden;border:1.5px solid transparent;background:linear-gradient(145deg,var(--bg2),var(--bg)) padding-box,linear-gradient(110deg,var(--lo) 0%,var(--lo) 38%,rgba(255,107,91,.55) 50%,var(--lo) 62%,var(--lo) 100%) border-box;background-size:100% 100%,260% 100%}
-.input::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,107,91,.07) 45%,rgba(255,255,255,.16) 50%,rgba(255,107,91,.07) 55%,transparent 70%);background-size:260% 100%;background-position:100% 50%}
+.input{position:relative;overflow:hidden;border:1.5px solid transparent;background:linear-gradient(145deg,var(--bg2),var(--bg)) padding-box,linear-gradient(110deg,var(--lo) 0%,var(--lo) 38%,rgba(90,165,255,.6) 50%,var(--lo) 62%,var(--lo) 100%) border-box;background-size:100% 100%,260% 100%}
+.input::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(90,165,255,.08) 45%,rgba(210,232,255,.22) 50%,rgba(90,165,255,.08) 55%,transparent 70%);background-size:260% 100%;background-position:100% 50%}
 .input:focus-within{outline:2px solid var(--accent);outline-offset:2px;color:var(--accent);box-shadow:var(--in),0 0 12px rgba(255,107,91,.22)}
 .input>svg{transition:transform .24s ease,color .24s ease}
 .input:focus-within>svg{transform:translateY(-1px) scale(1.1)}
