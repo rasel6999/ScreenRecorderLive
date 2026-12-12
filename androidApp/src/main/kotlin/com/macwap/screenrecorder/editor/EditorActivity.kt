@@ -66,6 +66,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.ui.PlayerView
 import com.macwap.screenrecorder.service.VideoSaver
+import com.macwap.screenrecorder.model.ThemeMode
 import com.macwap.screenrecorder.ui.AppTheme
 import com.macwap.screenrecorder.ui.GlassCard
 import com.macwap.screenrecorder.ui.GradientButton
@@ -133,7 +134,8 @@ class EditorActivity : ComponentActivity() {
       setMediaItem(MediaItem.fromUri(first.uri))
       prepare()
     }
-    setContent { AppTheme { EditorScreen() } }
+    // The editor stays dark, like most video editors, so the footage stands out.
+    setContent { AppTheme(ThemeMode.DARK) { EditorScreen() } }
   }
 
   override fun onStop() {

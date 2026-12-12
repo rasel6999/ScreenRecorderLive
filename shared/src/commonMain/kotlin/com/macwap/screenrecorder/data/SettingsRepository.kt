@@ -7,6 +7,7 @@ import com.macwap.screenrecorder.model.FacecamSize
 import com.macwap.screenrecorder.model.FileSize
 import com.macwap.screenrecorder.model.LivePlatform
 import com.macwap.screenrecorder.model.RecorderSettings
+import com.macwap.screenrecorder.model.ThemeMode
 import com.macwap.screenrecorder.model.VideoOrientation
 import com.macwap.screenrecorder.model.WatermarkPosition
 import com.macwap.screenrecorder.model.WatermarkSize
@@ -60,6 +61,7 @@ class SettingsRepository(private val store: KeyValueStore) {
       watermarkSize = enumOr(store.getString(K_WM_SIZE, d.watermarkSize.name), d.watermarkSize),
       keepScreenReady = store.getBoolean(K_KEEP_READY, d.keepScreenReady),
       shakeToStop = store.getBoolean(K_SHAKE, d.shakeToStop),
+      themeMode = enumOr(store.getString(K_THEME, d.themeMode.name), d.themeMode),
       extraPlatforms = store.getString(K_EXTRA, "").split(',').mapNotNull { n ->
         LivePlatform.entries.firstOrNull { it.name == n }
       }.toSet(),
@@ -102,6 +104,7 @@ class SettingsRepository(private val store: KeyValueStore) {
     store.putString(K_WM_SIZE, s.watermarkSize.name)
     store.putBoolean(K_KEEP_READY, s.keepScreenReady)
     store.putBoolean(K_SHAKE, s.shakeToStop)
+    store.putString(K_THEME, s.themeMode.name)
     store.putString(K_EXTRA, s.extraPlatforms.joinToString(",") { it.name })
     store.putBoolean(K_CHAT, s.chatOverlay)
     store.putString(K_CHAT_LINK, s.youtubeChatLink)
@@ -142,8 +145,10 @@ class SettingsRepository(private val store: KeyValueStore) {
     const val K_WM_POS = "watermark_position"
     const val K_WM_OPACITY = "watermark_opacity"
     const val K_WM_SIZE = "watermark_size"
-    const val K_KEEP_READY = "keep_screen_ready"
+    // New key so phones that saved the old "on" default start with it off.
+    const val K_KEEP_READY = "keep_screen_ready_v2"
     const val K_SHAKE = "shake_to_stop"
+    const val K_THEME = "theme_mode"
     const val K_EXTRA = "extra_platforms"
     const val K_CHAT = "chat_overlay"
     const val K_CHAT_LINK = "youtube_chat_link"

@@ -40,7 +40,7 @@ compose.desktop {
     nativeDistributions {
       targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
       packageName = "ScreenRecorderLive"
-      packageVersion = "1.0.0"
+      packageVersion = "1.5.0"
       description = "Screen recorder with live streaming to YouTube and Facebook"
       vendor = "macwap"
       includeAllModules = true

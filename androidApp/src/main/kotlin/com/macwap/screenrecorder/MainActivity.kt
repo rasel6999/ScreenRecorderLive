@@ -13,6 +13,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
+import com.macwap.screenrecorder.ui.Palette
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Bitmap
@@ -147,7 +149,16 @@ class MainActivity : ComponentActivity() {
       settings = settingsRepo,
       library = AndroidVideoLibrary(this) { current.get() },
     )
-    setContent { App(services) }
+    setContent {
+      App(services)
+      // Dark icons on a light look, light icons on a dark one.
+      val dark = Palette.isDark
+      LaunchedEffect(dark) {
+        val t = android.graphics.Color.TRANSPARENT
+        val style = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+      }
+    }
     if (savedInstanceState == null) handleIntent(intent)
   }
 

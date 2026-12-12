@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -24,12 +25,27 @@ android {
       excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
   }
+  // Upload key for Play Store builds, read from keystore.properties (kept out of git).
+  // Without that file, release builds fall back to the debug key so they still install.
+  val keyProps = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
+    Properties().apply { f.inputStream().use { load(it) } }
+  }
+  signingConfigs {
+    if (keyProps != null) {
+      create("upload") {
+        storeFile = rootProject.file(keyProps.getProperty("storeFile"))
+        storePassword = keyProps.getProperty("storePassword")
+        keyAlias = keyProps.getProperty("keyAlias")
+        keyPassword = keyProps.getProperty("keyPassword")
+      }
+    }
+  }
   buildTypes {
     getByName("release") {
-      isMinifyEnabled = false
-      // Signed with the debug key so the release APK installs directly.
-      // Replace with your own keystore before publishing on Play Store.
-      signingConfig = signingConfigs.getByName("debug")
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
     }
   }
   lint {

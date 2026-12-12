@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "screen-recorder-live-site",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "recorder.macwap.com", "custom_domain": true }],
+  "workers_dev": false,
+  "kv_namespaces": [{ "binding": "CONFIG", "id": "9e729f2b629742ad99e626eb577b6f8a" }]
+  // Secret, set with: npx wrangler secret put ADMIN_PASSWORD
+}

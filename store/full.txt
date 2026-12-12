@@ -1,0 +1,39 @@
+Screen Recorder Live records your screen in sharp, smooth video, streams it live to YouTube or Facebook, and puts your face in the frame. It is simple to start and has the tools creators ask for.
+
+RECORD IN HIGH QUALITY
+• Record in 480p, 720p, 1080p or 1440p
+• 24, 30 or 60 frames per second for smooth gameplay
+• Pick a file size: Small, Medium or High. H.265 keeps files small
+• Portrait or landscape, or fill your whole screen with no black bars
+
+CLEAR SOUND
+• Record media sounds, your microphone, or both together (Android 10 and newer)
+• Some apps block their sound from being recorded; Android does not let any recorder change that
+
+GO LIVE
+• Stream to YouTube, Facebook or any RTMP server
+• Record a copy while you are live
+• See your live chat on screen while you play
+• Reconnects by itself if your network drops for a moment
+
+FACECAM
+• Show your front camera in a circle, rounded or square frame
+• Blur, remove or replace the background with a colour, gradient or your own picture
+• Resize and move it anywhere on the screen
+
+DRAW, BRAND AND EDIT
+• Draw on the screen while you record
+• Add your own logo as a watermark
+• Trim videos, save GIFs and take screenshots
+
+QUICK AND HANDY
+• Start from the quick panel next to Wi-Fi and Bluetooth
+• Countdown before recording starts
+• Floating controls to pause and stop
+• Shake the phone to stop
+• Light and dark theme
+
+PRIVACY
+Your recordings stay on your phone, in Movies/ScreenRecorderLive. Stream keys are stored only on your phone and are sent only to the service you choose. Android asks you before any app can record your screen.
+
+Questions or ideas? Visit recorder.macwap.com

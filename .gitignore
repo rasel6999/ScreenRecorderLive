@@ -6,3 +6,7 @@ local.properties
 /captures
 .kotlin/
 *.keystore
+keystore.properties
+*.jks
+.wrangler/
+node_modules/

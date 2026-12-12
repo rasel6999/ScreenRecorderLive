@@ -223,15 +223,15 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
 private fun summary(s: RecorderSettings): String =
   "${s.resolution}p  ·  ${s.fps} fps  ·  ${s.audioMode.label}"
 
-/** One UI style large title: a tall, calm area with the app name low on the left. */
+/** One UI style title: the app name on the left with a calm gap above it. */
 @Composable
 private fun Header(state: RecorderState) {
   Row(
-    Modifier.fillMaxWidth().height(150.dp).padding(start = 8.dp, bottom = 6.dp),
+    Modifier.fillMaxWidth().padding(start = 6.dp, top = 28.dp, bottom = 4.dp),
     verticalAlignment = Alignment.Bottom,
   ) {
     Column(Modifier.weight(1f)) {
-      Text("Screen recorder", color = Palette.Text, fontSize = 34.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.5).sp)
+      Text("Screen recorder", color = Palette.Text, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
       Text(
         when {
           state.isActive -> "Recording in progress"
@@ -593,7 +593,7 @@ private fun LiveCard(services: AppServices, settings: RecorderSettings) {
             Modifier
               .weight(1f)
               .clip(RoundedCornerShape(18.dp))
-              .background(if (sel) c.copy(alpha = 0.2f) else Color(0x0FFFFFFF))
+              .background(if (sel) c.copy(alpha = 0.2f) else Palette.Wash)
               .border(if (sel) 2.dp else 1.dp, if (sel) c else Palette.Stroke, RoundedCornerShape(18.dp))
               .clickable { services.settings.update { it.copy(livePlatform = p) } }
               .padding(vertical = 14.dp),

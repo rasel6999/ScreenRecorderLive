@@ -748,6 +748,11 @@ class RecorderService : LifecycleService(), ConnectChecker {
   /** After a stop: either wait, ready for the next recording, or end the service. */
   private fun finishStop() {
     stopping = false
+    // Facecam is chosen per recording, so the next one starts without it.
+    runCatching {
+      val repo = SettingsRepository(AndroidKeyValueStore(this))
+      if (repo.current.facecam) repo.update { it.copy(facecam = false) }
+    }
     if (isReady) {
       RecorderBus.reset(screenReady = true)
       updateNotification()

@@ -103,7 +103,7 @@ fun <T> Segmented(
   ) {
     options.forEach { o ->
       val isSel = o == selected
-      val bg by animateColorAsState(if (isSel) Color(0xFF454545) else Color.Transparent)
+      val bg by animateColorAsState(if (isSel) Palette.SegmentOn else Color.Transparent)
       Box(
         Modifier
           .weight(1f)
@@ -115,7 +115,7 @@ fun <T> Segmented(
       ) {
         Text(
           label(o),
-          color = if (isSel) Color.White else Palette.TextDim,
+          color = if (isSel) Palette.OnSegmentOn else Palette.TextDim,
           fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium,
           fontSize = 14.sp,
           maxLines = 1,
@@ -179,7 +179,7 @@ fun SettingSwitch(
         checkedThumbColor = Color.White,
         checkedBorderColor = Color.Transparent,
         uncheckedTrackColor = Palette.SurfaceHigh,
-        uncheckedThumbColor = Color(0xFF8E8E8E),
+        uncheckedThumbColor = Palette.ThumbOff,
         uncheckedBorderColor = Color.Transparent,
       ),
     )
@@ -217,7 +217,7 @@ fun GradientButton(
       .fillMaxWidth()
       .height(58.dp)
       .clip(RoundedCornerShape(18.dp))
-      .background(if (enabled) brush else Brush.linearGradient(listOf(Color(0xFF2A2A38), Color(0xFF2A2A38))))
+      .background(if (enabled) brush else Brush.linearGradient(listOf(Palette.Disabled, Palette.Disabled)))
       .clickable(enabled = enabled, onClick = onClick),
     horizontalArrangement = Arrangement.Center,
     verticalAlignment = Alignment.CenterVertically,
@@ -244,8 +244,8 @@ fun ControlButton(
   Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     val bg = when {
       danger -> Palette.AccentBrush
-      active -> Brush.linearGradient(listOf(Color(0x55FFFFFF), Color(0x33FFFFFF)))
-      else -> Brush.linearGradient(listOf(Color(0x1FFFFFFF), Color(0x14FFFFFF)))
+      active -> Brush.linearGradient(listOf(Palette.WashStrong, Palette.WashStrong))
+      else -> Brush.linearGradient(listOf(Palette.Wash, Palette.Wash))
     }
     Box(
       Modifier
@@ -256,7 +256,7 @@ fun ControlButton(
         .clickable(enabled = enabled, onClick = onClick),
       contentAlignment = Alignment.Center,
     ) {
-      Icon(icon, contentDescription = label, tint = if (enabled) Color.White else Palette.TextDim, modifier = Modifier.size(26.dp))
+      Icon(icon, contentDescription = label, tint = if (danger) Color.White else if (enabled) Palette.Text else Palette.TextDim, modifier = Modifier.size(26.dp))
     }
     Spacer(Modifier.height(6.dp))
     Text(label, color = Palette.TextDim, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1)

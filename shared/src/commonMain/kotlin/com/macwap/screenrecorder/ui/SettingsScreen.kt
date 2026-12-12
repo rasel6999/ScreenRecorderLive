@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.macwap.screenrecorder.data.AppServices
+import com.macwap.screenrecorder.model.ThemeMode
 import com.macwap.screenrecorder.model.VideoOrientation
 import com.macwap.screenrecorder.model.WatermarkPosition
 import com.macwap.screenrecorder.model.WatermarkSize
@@ -70,6 +71,16 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
         color = Palette.TextDim,
         fontSize = 13.sp,
       )
+    }
+
+    Column {
+      SectionLabel("Appearance")
+      GlassCard(padding = 14.dp) {
+        Text("Theme", color = Palette.Text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text("Auto follows your phone's light and dark mode", color = Palette.TextDim, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        Segmented(ThemeMode.entries, s.themeMode, { it.label }) { m -> repo.update { it.copy(themeMode = m) } }
+      }
     }
 
     Column {

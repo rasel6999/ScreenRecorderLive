@@ -51,10 +51,23 @@ private enum class Tab(val label: String) { HOME("Record"), VIDEOS("Videos"), SE
 
 @Composable
 fun App(services: AppServices) {
-  AppTheme {
+  val settings by services.settings.settings.collectAsState()
+  AppTheme(settings.themeMode) {
     var tab by remember { mutableStateOf(Tab.HOME) }
     val snackbar = remember { SnackbarHostState() }
     val state by services.engine.state.collectAsState()
+
+    // Screen access kept from before "Stay ready" was turned off: let it go.
+    LaunchedEffect(settings.keepScreenReady, state.screenReady, state.isActive) {
+      if (!settings.keepScreenReady && state.screenReady && !state.isActive) services.engine.releaseScreen()
+    }
+
+    // Facecam is chosen per recording: switch it off once a recording ends.
+    var wasActive by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isActive) {
+      if (wasActive && !state.isActive && settings.facecam) services.settings.update { it.copy(facecam = false) }
+      wasActive = state.isActive
+    }
 
     LaunchedEffect(state.message) {
       val msg = state.message ?: return@LaunchedEffect
@@ -105,7 +118,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
         .fillMaxWidth()
         .height(66.dp)
         .clip(RoundedCornerShape(24.dp))
-        .background(Color(0xF2171717))
+        .background(Palette.NavBar)
         .padding(6.dp),
       horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

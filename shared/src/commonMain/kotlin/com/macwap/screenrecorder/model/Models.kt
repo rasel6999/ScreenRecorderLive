@@ -75,6 +75,8 @@ enum class LivePlatform(val label: String, val defaultServer: String, val keyHel
 
 enum class SessionMode { RECORD, LIVE, LIVE_AND_RECORD }
 
+enum class ThemeMode(val label: String) { SYSTEM("Auto"), LIGHT("Light"), DARK("Dark") }
+
 enum class VideoOrientation(val label: String) { PORTRAIT("Portrait"), LANDSCAPE("Landscape") }
 
 data class RecorderSettings(
@@ -86,6 +88,8 @@ data class RecorderSettings(
   val fileSize: FileSize = FileSize.MEDIUM,
   /** Show the options sheet before every recording or live. */
   val askBeforeStart: Boolean = true,
+  /** Light, dark, or follow the phone. */
+  val themeMode: ThemeMode = ThemeMode.SYSTEM,
   val orientation: VideoOrientation = VideoOrientation.PORTRAIT,
   val audioMode: AudioMode = AudioMode.MIX,
   val countdownSec: Int = 3,
@@ -107,8 +111,12 @@ data class RecorderSettings(
   /** 0 to 100. */
   val watermarkOpacity: Int = 80,
   val watermarkSize: WatermarkSize = WatermarkSize.MEDIUM,
-  /** Keep screen access after a recording, so the next one starts without asking again. */
-  val keepScreenReady: Boolean = true,
+  /**
+   * Keep screen access after a recording, so the next one starts without asking again.
+   * Off unless turned on in Settings: while it is kept, Android shows a sharing sign and
+   * some apps behave as if the screen is being shared.
+   */
+  val keepScreenReady: Boolean = false,
   /** Shake the phone to stop. Off unless turned on in Settings. */
   val shakeToStop: Boolean = false,
   val recordWhileLive: Boolean = false,

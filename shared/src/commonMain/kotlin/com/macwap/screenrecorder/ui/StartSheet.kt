@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -77,9 +80,12 @@ fun StartSheet(services: AppServices, mode: SessionMode) {
     containerColor = Palette.Surface,
     contentColor = Palette.Text,
   ) {
+    // At most about three quarters of the screen. The choices scroll; the buttons stay pinned.
+    val screenH = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    Column(Modifier.fillMaxWidth().heightIn(max = screenH * 0.78f)) {
     Column(
-      Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-        .padding(horizontal = 22.dp).padding(bottom = 12.dp).navigationBarsPadding(),
+      Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+        .padding(horizontal = 22.dp).padding(bottom = 8.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Text(
@@ -158,7 +164,12 @@ fun StartSheet(services: AppServices, mode: SessionMode) {
           lineHeight = 16.sp,
         )
       }
+    }
 
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Stroke))
+    Column(
+      Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(top = 4.dp, bottom = 10.dp).navigationBarsPadding(),
+    ) {
       // One UI style buttons: two text buttons split by a thin line.
       Row(
         Modifier.fillMaxWidth().height(56.dp),
@@ -190,6 +201,7 @@ fun StartSheet(services: AppServices, mode: SessionMode) {
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
       )
+    }
     }
   }
 }

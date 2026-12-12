@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+  <group android:pivotX="54" android:pivotY="54" android:scaleX="0.86" android:scaleY="0.86">
+  <!-- Video camera: rounded body and lens. -->
+  <path android:fillColor="#FFFFFFFF"
+      android:pathData="M39,40H56a8,8 0,0 1,8,8V60a8,8 0,0 1,-8,8H39a8,8 0,0 1,-8,-8V48a8,8 0,0 1,8,-8z" />
+  <path android:fillColor="#FFFFFFFF"
+      android:pathData="M66,50.6L74.4,45.2Q77.5,43.4 77.5,47V61Q77.5,64.6 74.4,62.8L66,57.4Z" />
+  <!-- Record dot on the body. -->
+  <path android:fillColor="#FFF0453B"
+      android:pathData="M47.5,48.5a5.5,5.5 0,1 0,0.01,0z" />
+  </group>
+</vector>
