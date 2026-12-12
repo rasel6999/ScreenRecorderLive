@@ -25,6 +25,8 @@ dependencies {
   implementation(projects.shared)
   implementation(compose.desktop.currentOs)
   implementation(libs.kotlinx.coroutines.swing)
+  // Keeps the recording timer window out of the video on Windows.
+  implementation("net.java.dev.jna:jna:5.14.0")
 
   implementation(libs.javacpp)
   implementation(variantOf(libs.javacpp) { classifier(nativePlatform) })
@@ -46,21 +48,32 @@ compose.desktop {
       includeAllModules = true
 
       windows {
+        iconFile.set(project.file("icons/icon.ico"))
         menuGroup = "Screen Recorder Live"
+        // Desktop shortcut and Start menu entry. Windows does not let installers pin to the taskbar.
         shortcut = true
+        menu = true
+        perUserInstall = true
+        dirChooser = false
         upgradeUuid = "4f8d4e2a-5d7b-4b54-9a0b-3f3a6a0d7c11"
       }
       macOS {
         bundleID = "com.macwap.screenrecorder"
+        iconFile.set(project.file("icons/icon.icns"))
         infoPlist {
           extraKeysRawXml = """
             <key>NSMicrophoneUsageDescription</key>
             <string>Records your microphone together with the screen.</string>
+            <key>NSCameraUsageDescription</key>
+            <string>Shows your camera in the video as a facecam.</string>
           """.trimIndent()
         }
       }
       linux {
+        iconFile.set(project.file("icons/icon.png"))
         shortcut = true
+        menuGroup = "AudioVideo"
+        appCategory = "AudioVideo"
       }
     }
   }

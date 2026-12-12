@@ -125,7 +125,7 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
           SettingSwitch(
             "Floating controls",
             s.floatingControls,
-            subtitle = "Pause, mic, sound, camera and stop over any app",
+            subtitle = if (caps.supportsFacecamEffects) "Pause, mic, sound, camera and stop over any app" else "A small timer with pause and stop at the top right of the screen",
             icon = Icons.Filled.Star,
             tint = Palette.Accent,
           ) { v -> repo.update { it.copy(floatingControls = v) } }
@@ -134,7 +134,7 @@ fun SettingsScreen(services: AppServices, modifier: Modifier = Modifier) {
           SettingSwitch(
             "Facecam at start",
             s.facecam,
-            subtitle = "Open the front camera when recording starts",
+            subtitle = if (caps.supportsFacecamEffects) "Open the front camera when recording starts" else "Turn the webcam on when recording starts",
             icon = Icons.Filled.Face,
             tint = Palette.Violet,
           ) { v -> repo.update { it.copy(facecam = v) } }

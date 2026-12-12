@@ -224,6 +224,8 @@ data class PlatformCapabilities(
   val supportsHevc: Boolean = false,
   /** A picture from the gallery can be picked as the facecam background. */
   val supportsImagePick: Boolean = false,
+  /** Facecam background effects (remove, blur, colour, picture) and dragging the camera around. */
+  val supportsFacecamEffects: Boolean = true,
   /** Drawing, screenshots, GIFs, shake to stop and keeping screen access between recordings. */
   val supportsScreenTools: Boolean = false,
   /** Live on more than one platform at the same time. */

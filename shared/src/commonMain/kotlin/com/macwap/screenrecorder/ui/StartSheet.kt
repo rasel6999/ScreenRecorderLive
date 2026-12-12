@@ -138,11 +138,11 @@ fun StartSheet(services: AppServices, mode: SessionMode) {
           SettingSwitch(
             "Facecam",
             s.facecam,
-            subtitle = "Show your front camera in the video",
+            subtitle = if (caps.supportsFacecamEffects) "Show your front camera in the video" else "Show your webcam in the video",
             icon = Icons.Filled.Face,
             tint = Palette.Violet,
           ) { v -> repo.update { it.copy(facecam = v) } }
-          AnimatedVisibility(visible = s.facecam) {
+          AnimatedVisibility(visible = s.facecam && caps.supportsFacecamEffects) {
             Column {
               Spacer(Modifier.height(8.dp))
               FacecamBackgroundPicker(services, s)

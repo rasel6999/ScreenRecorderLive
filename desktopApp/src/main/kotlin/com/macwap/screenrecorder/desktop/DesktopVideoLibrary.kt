@@ -25,7 +25,7 @@ class DesktopVideoLibrary(
 
   override suspend fun list(): List<VideoItem> = withContext(Dispatchers.IO) {
     val format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-    (folder.listFiles { f -> f.isFile && f.extension.equals("mp4", ignoreCase = true) } ?: emptyArray())
+    (folder.listFiles { f -> f.isFile && !f.name.startsWith(".") && f.extension.equals("mp4", ignoreCase = true) } ?: emptyArray())
       .sortedByDescending { it.lastModified() }
       .map { f ->
         VideoItem(

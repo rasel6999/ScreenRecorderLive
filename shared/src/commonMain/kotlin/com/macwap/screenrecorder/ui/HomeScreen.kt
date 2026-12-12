@@ -530,7 +530,11 @@ private fun FacecamCard(services: AppServices, state: RecorderState, s: Recorder
     GlassCard {
       SettingSwitch(
         title = "Show my camera",
-        subtitle = "Drag it anywhere. Tap it to change size. It shows in the video and the live.",
+        subtitle = if (services.engine.capabilities.supportsFacecamEffects) {
+          "Drag it anywhere. Tap it to change size. It shows in the video and the live."
+        } else {
+          "Your webcam in a corner of the video and the live, across from the watermark."
+        },
         checked = if (state.isActive) state.facecamOn else s.facecam,
         icon = Icons.Filled.Face,
         tint = Palette.Violet,
@@ -540,8 +544,10 @@ private fun FacecamCard(services: AppServices, state: RecorderState, s: Recorder
       }
       AnimatedVisibility(visible = s.facecam || state.facecamOn) {
         Column {
-          Spacer(Modifier.height(14.dp))
-          FacecamBackgroundPicker(services, s)
+          if (services.engine.capabilities.supportsFacecamEffects) {
+            Spacer(Modifier.height(14.dp))
+            FacecamBackgroundPicker(services, s)
+          }
           Spacer(Modifier.height(16.dp))
           Text("Shape", color = Palette.Text, fontWeight = FontWeight.SemiBold)
           Spacer(Modifier.height(8.dp))
