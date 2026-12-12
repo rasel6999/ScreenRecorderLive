@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** What the website's admin panel says about ads, from /api/config. */
@@ -78,32 +79,49 @@ object Ads {
 
   /** Called from the main screen. [coldStart] is false when Android rebuilt the screen. */
   fun start(activity: Activity, coldStart: Boolean, showAppOpen: Boolean) {
-    _config.value = parse(activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("config", null))
+    val app = activity.applicationContext
+    val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    _config.value = parse(prefs.getString("config", null))
+    // Async work only keeps a weak hold on the screen, so a closed screen is not kept in memory.
+    val ref = WeakReference(activity)
+    afterConfig(ref, coldStart && showAppOpen)
     scope.launch {
-      fetch(activity.applicationContext)?.let { json ->
-        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("config", json).apply()
+      fetch(app)?.let { json ->
+        prefs.edit().putString("config", json).apply()
         val before = _config.value
         _config.value = parse(json)
         if (before.test != _config.value.test || before.interstitialId != _config.value.interstitialId) {
           interstitial = null
         }
-        afterConfig(activity, coldStart && showAppOpen)
+        afterConfig(ref, coldStart && showAppOpen)
       }
     }
-    afterConfig(activity, coldStart && showAppOpen)
   }
 
-  private fun afterConfig(activity: Activity, appOpen: Boolean) {
+  private fun alive(ref: WeakReference<Activity>): Activity? =
+    ref.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
+
+  private fun afterConfig(ref: WeakReference<Activity>, appOpen: Boolean) {
     if (!_config.value.enabled) return
+    val activity = alive(ref) ?: return
     requestConsent(activity) {
-      startSdk(activity)
-      preloadInterstitial(activity)
-      if (appOpen) showAppOpen(activity)
+      val a = alive(ref) ?: return@requestConsent
+      startSdk(a)
+      preloadInterstitial(a.applicationContext)
+      if (appOpen) showAppOpen(ref)
     }
   }
+
+  private var consentAsked = false
 
   private fun requestConsent(activity: Activity, onReady: () -> Unit) {
     val info = UserMessagingPlatform.getConsentInformation(activity)
+    // Ask once per app run; later calls only go on when ads are already allowed.
+    if (consentAsked) {
+      if (info.canRequestAds()) onReady()
+      return
+    }
+    consentAsked = true
     info.requestConsentInfoUpdate(
       activity,
       ConsentRequestParameters.Builder().build(),
@@ -129,13 +147,13 @@ object Ads {
 
   // region interstitial
 
-  private fun preloadInterstitial(activity: Activity) {
+  private fun preloadInterstitial(context: Context) {
     val c = _config.value
     if (!c.enabled || c.interstitialEvery <= 0 || c.interstitialId.isBlank()) return
     if (interstitial != null || interstitialLoading) return
     interstitialLoading = true
     InterstitialAd.load(
-      activity,
+      context.applicationContext,
       c.interstitialId,
       AdRequest.Builder().build(),
       object : InterstitialAdLoadCallback() {
@@ -166,35 +184,38 @@ object Ads {
 
   /** Shows a waiting interstitial while nothing is being recorded. */
   fun maybeShowInterstitial(activity: Activity, recording: Boolean) {
+    val app = activity.applicationContext
     if (!interstitialDue || recording || !_ready.value) {
-      if (_ready.value) preloadInterstitial(activity)
+      if (_ready.value) preloadInterstitial(app)
       return
     }
-    val ad = interstitial ?: return preloadInterstitial(activity)
+    val ad = interstitial ?: return preloadInterstitial(app)
     interstitialDue = false
     interstitial = null
     ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-      override fun onAdDismissedFullScreenContent() = preloadInterstitial(activity)
-      override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) = preloadInterstitial(activity)
+      override fun onAdDismissedFullScreenContent() = preloadInterstitial(app)
+      override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) = preloadInterstitial(app)
     }
     ad.show(activity)
   }
 
   // endregion
 
-  private fun showAppOpen(activity: Activity) {
+  private fun showAppOpen(ref: WeakReference<Activity>) {
     val c = _config.value
     if (appOpenShown || c.appOpenId.isBlank()) return
+    val context = alive(ref)?.applicationContext ?: return
     appOpenShown = true
     val asked = System.currentTimeMillis()
     AppOpenAd.load(
-      activity,
+      context,
       c.appOpenId,
       AdRequest.Builder().build(),
       object : AppOpenAd.AppOpenAdLoadCallback() {
         override fun onAdLoaded(ad: AppOpenAd) {
           // Too late feels like a surprise rather than part of opening the app.
-          if (System.currentTimeMillis() - asked > 5000 || activity.isFinishing) return
+          val activity = alive(ref) ?: return
+          if (System.currentTimeMillis() - asked > 5000) return
           ad.show(activity)
         }
 

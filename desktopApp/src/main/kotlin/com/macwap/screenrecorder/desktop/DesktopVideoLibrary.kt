@@ -55,9 +55,10 @@ class DesktopVideoLibrary(
     runCatching {
       val src = File(item.id)
       val thumb = File(DesktopPaths.cacheFolder(), "${src.nameWithoutExtension}_${src.lastModified()}.png")
-      if (!thumb.isFile) {
+      for (at in listOf("1", "0")) {
+        if (thumb.isFile) break
         bin.run(
-          listOf(bin.ffmpeg, "-hide_banner", "-y", "-ss", "1", "-i", src.absolutePath, "-frames:v", "1", "-vf", "scale=320:-2", thumb.absolutePath),
+          listOf(bin.ffmpeg, "-hide_banner", "-y", "-ss", at, "-i", src.absolutePath, "-frames:v", "1", "-vf", "scale=320:-2", thumb.absolutePath),
           timeoutSec = 15,
         )
       }
@@ -72,8 +73,8 @@ class DesktopVideoLibrary(
   /** Desktop has no share sheet, so this shows the file in its folder. */
   override fun share(item: VideoItem) {
     val file = File(item.id)
-    val desktop = Desktop.getDesktop()
     val shown = runCatching {
+      val desktop = Desktop.getDesktop()
       if (desktop.isSupported(Desktop.Action.BROWSE_FILE_DIR)) {
         desktop.browseFileDirectory(file)
         true
@@ -91,9 +92,9 @@ class DesktopVideoLibrary(
 
   override suspend fun delete(item: VideoItem): Boolean = withContext(Dispatchers.IO) {
     val file = File(item.id)
-    val desktop = Desktop.getDesktop()
-    // Prefer the Recycle Bin / Trash so a delete can be undone.
+    // Prefer the Recycle Bin / Trash so a delete can be undone. Some Linux desktops have no Desktop API at all.
     val trashed = runCatching {
+      val desktop = Desktop.getDesktop()
       desktop.isSupported(Desktop.Action.MOVE_TO_TRASH) && desktop.moveToTrash(file)
     }.getOrDefault(false)
     trashed || file.delete()

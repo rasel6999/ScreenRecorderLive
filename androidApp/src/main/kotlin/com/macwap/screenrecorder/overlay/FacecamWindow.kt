@@ -183,21 +183,32 @@ class FacecamWindow(
       val m = Matrix()
       if (rotation != 0) m.postRotate(rotation.toFloat())
       if (flip) m.postScale(-1f, 1f)
-      if (m.isIdentity) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
+      if (m.isIdentity) {
+        raw
+      } else {
+        Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true).also { if (it !== raw) raw.recycle() }
+      }
     } catch (e: Exception) {
       Log.w(TAG, "Frame convert failed", e)
       null
     } finally {
       proxy.close()
     }
-    if (upright == null || !isShowing) return
+    if (upright == null) return
+    if (!isShowing) {
+      upright.recycle()
+      return
+    }
     try {
       val mask = Tasks.await(seg.process(InputImage.fromBitmap(upright, 0)))
+      // compose copies the pixels into its own output bitmaps, so the camera frame can go.
       val out = compositor.compose(upright, mask)
       val view = segmentedView ?: return
       view.post { if (isShowing) view.setFrame(out) }
     } catch (e: Exception) {
       Log.w(TAG, "Segmentation failed", e)
+    } finally {
+      upright.recycle()
     }
   }
 

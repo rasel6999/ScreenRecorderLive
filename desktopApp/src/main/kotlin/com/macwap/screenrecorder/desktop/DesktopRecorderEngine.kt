@@ -81,7 +81,7 @@ class DesktopRecorderEngine(
   @Volatile private var paused = false
   @Volatile private var camOn = false
   /** Time recorded in finished parts, and when the running part started. */
-  private var doneMs = 0L
+  @Volatile private var doneMs = 0L
   @Volatile private var partStartedAt = 0L
 
   override fun start(mode: SessionMode, settings: RecorderSettings) {
@@ -110,7 +110,7 @@ class DesktopRecorderEngine(
         audioMode = settings.audioMode,
       )
     }
-    job = scope.launch { runSession(mode, settings) }
+    job = scope.launch(Dispatchers.IO) { runSession(mode, settings) }
   }
 
   override fun pause() {
@@ -228,7 +228,15 @@ class DesktopRecorderEngine(
         if (part.isFile && part.length() > 1024) parts += part else part.delete()
       }
       if (stopRequested || restartRequested || paused) continue
-      // FFmpeg ended by itself.
+      // FFmpeg ended by itself. If it never got going with the camera, the camera is the likely
+      // cause (busy in another app, or a size it does not offer): go on without it.
+      if (!last.started && camOn && camera != null) {
+        camOn = false
+        camera = null
+        _state.update { it.copy(facecamOn = false) }
+        message("The camera could not open, so recording goes on without the facecam")
+        continue
+      }
       if (mode == SessionMode.LIVE && last.reachedLive && attempts < 3) {
         attempts++
         _state.update { it.copy(liveStatus = LiveStatus.RECONNECTING) }
@@ -246,7 +254,7 @@ class DesktopRecorderEngine(
     message("No camera found, so the facecam is off")
   }
 
-  private class RunResult(val exitCode: Int, val lastError: String?, val reachedLive: Boolean)
+  private class RunResult(val exitCode: Int, val lastError: String?, val reachedLive: Boolean, val started: Boolean = false)
 
   private fun runFfmpeg(ffmpeg: String, cmd: List<String>): RunResult {
     val p = try {
@@ -287,7 +295,7 @@ class DesktopRecorderEngine(
     }
     val code = runCatching { p.waitFor() }.getOrDefault(-1)
     process = null
-    return RunResult(code, lastError, started && mode != SessionMode.RECORD)
+    return RunResult(code, lastError, started && mode != SessionMode.RECORD, started)
   }
 
   private fun elapsedNow(): Long = doneMs + if (partStartedAt > 0) System.currentTimeMillis() - partStartedAt else 0
@@ -669,6 +677,31 @@ class DesktopRecorderEngine(
   }
 
   // endregion
+
+  init {
+    // If the app is closed hard (logout, kill), still stop FFmpeg so it does not keep recording on its own.
+    Runtime.getRuntime().addShutdownHook(Thread {
+      process?.let { p ->
+        runCatching {
+          p.outputStream.write("q\n".toByteArray())
+          p.outputStream.flush()
+          if (!p.waitFor(5, TimeUnit.SECONDS)) p.destroyForcibly()
+        }
+      }
+    })
+    recoverParts()
+  }
+
+  /** Parts left behind by a crash become normal videos instead of hidden files. */
+  private fun recoverParts() {
+    runCatching {
+      folder.listFiles { f -> f.isFile && f.name.startsWith(".Screen_") && f.name.contains(".part") && f.name.endsWith(".mp4") }
+        ?.forEach { f ->
+          if (f.length() > 1024) f.renameTo(File(folder, "Recovered_" + f.name.removePrefix(".").replace(".part", "_part"))) else f.delete()
+        }
+      folder.listFiles { f -> f.name.startsWith(".Screen_") && f.name.endsWith(".parts.txt") }?.forEach { it.delete() }
+    }
+  }
 
   init {
     // Keep the timer moving between ffmpeg progress lines.
