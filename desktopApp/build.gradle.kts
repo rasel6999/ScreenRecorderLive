@@ -95,3 +95,15 @@ compose.desktop {
     }
   }
 }
+
+// Store screenshots of the real UI, rendered without a screen: ./gradlew :desktopApp:storeShots
+val storeShots by sourceSets.creating {
+  kotlin.srcDir("src/storeShots/kotlin")
+  compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+  runtimeClasspath += output + compileClasspath + sourceSets.main.get().runtimeClasspath
+}
+tasks.register<JavaExec>("storeShots") {
+  classpath = storeShots.runtimeClasspath
+  mainClass.set("com.macwap.screenrecorder.desktop.StoreShotsKt")
+  args(rootProject.file("store/windows").absolutePath)
+}
