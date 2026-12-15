@@ -91,12 +91,29 @@ jobs:
           for f in deb/*.deb; do [ -e "$f" ] && mv "$f" deb/ScreenRecorderLive-linux-amd64.deb; done
           ls -R
 
+      # Microsoft Store package: the same app folder, packed as MSIX. The Store signs it.
+      - name: Build Microsoft Store package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          APP_VERSION: 1.6.${{ github.run_number }}
+        run: |
+          ./gradlew :desktopApp:createReleaseDistributable --stacktrace
+          $layout = "msix-layout"
+          Copy-Item -Recurse "desktopApp/build/compose/binaries/main-release/app/ScreenRecorderLive" $layout
+          Copy-Item -Recurse "desktopApp/msix/Assets" "$layout/Assets"
+          (Get-Content desktopApp/msix/AppxManifest.xml) -creplace '@VERSION@', "$env:APP_VERSION.0" | Set-Content "$layout/AppxManifest.xml" -Encoding utf8
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          & $makeappx.FullName pack /d $layout /p "desktopApp/build/compose/binaries/main-release/msi/ScreenRecorderLive-store.msix" /o
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
           name: ScreenRecorderLive-${{ runner.os }}
           path: |
             desktopApp/build/compose/binaries/main-release/msi/*.msi
+            desktopApp/build/compose/binaries/main-release/msi/*.msix
             desktopApp/build/compose/binaries/main-release/dmg/*.dmg
             desktopApp/build/compose/binaries/main-release/deb/*.deb
 
@@ -111,5 +128,6 @@ jobs:
           make_latest: true
           files: |
             desktopApp/build/compose/binaries/main-release/msi/*.msi
+            desktopApp/build/compose/binaries/main-release/msi/*.msix
             desktopApp/build/compose/binaries/main-release/dmg/*.dmg
             desktopApp/build/compose/binaries/main-release/deb/*.deb
