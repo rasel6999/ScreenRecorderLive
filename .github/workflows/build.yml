@@ -84,7 +84,7 @@ jobs:
       - name: Rename installers
         shell: bash
         run: |
-          cd desktopApp/build/compose/binaries/main
+          cd desktopApp/build/compose/binaries/main-release
           for f in msi/*.msi; do [ -e "$f" ] && mv "$f" msi/ScreenRecorderLive-windows.msi; done
           for f in dmg/*.dmg; do [ -e "$f" ] && mv "$f" dmg/ScreenRecorderLive-mac.dmg; done
           for f in deb/*.deb; do [ -e "$f" ] && mv "$f" deb/ScreenRecorderLive-linux-amd64.deb; done
