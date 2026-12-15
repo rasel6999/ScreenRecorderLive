@@ -158,7 +158,7 @@ private interface User32Affinity : Library {
 }
 
 /** Windows 10 2004 and later can leave this window out of screen captures, so the timer is not in the video. */
-private fun excludeFromCapture(handle: Long) {
+internal fun excludeFromCapture(handle: Long) {
   if (DesktopPaths.os != DesktopOs.WINDOWS || handle == 0L) return
   runCatching {
     val user32 = Native.load("user32", User32Affinity::class.java)

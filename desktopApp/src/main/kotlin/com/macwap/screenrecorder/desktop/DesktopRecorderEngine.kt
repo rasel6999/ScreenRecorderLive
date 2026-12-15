@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,6 +82,7 @@ class DesktopRecorderEngine(
   override val shortcutHints: List<Pair<String, String>> get() = hotkeyHints
 
   @Volatile private var process: Process? = null
+
   private var job: Job? = null
   @Volatile private var stopRequested = false
   /** Set by pause or the camera button: end this part and start the next one. */
@@ -105,14 +107,15 @@ class DesktopRecorderEngine(
     partStartedAt = 0
     _state.update {
       it.copy(
-        status = SessionStatus.STARTING,
+        // The countdown shows at once; FFmpeg and the devices get ready while it runs.
+        status = if (settings.countdownSec > 0) SessionStatus.COUNTDOWN else SessionStatus.STARTING,
         mode = mode,
         isRecording = false,
         liveStatus = LiveStatus.OFF,
         livePlatform = if (mode == SessionMode.RECORD) null else settings.livePlatform,
         elapsedMs = 0,
         bitrateKbps = 0,
-        countdown = 0,
+        countdown = settings.countdownSec,
         facecamOn = camOn,
         audioMode = settings.audioMode,
       )
@@ -192,23 +195,34 @@ class DesktopRecorderEngine(
   // region session
 
   private suspend fun runSession(mode: SessionMode, settings: RecorderSettings) {
-    val ffmpeg = try {
-      bin.ffmpeg
+    // Getting FFmpeg, the sound devices and the camera ready takes a second or two, mostly on
+    // Windows. It runs alongside the countdown, so recording starts right when the count ends.
+    val prep = scope.async(Dispatchers.IO) {
+      val ff = bin.ffmpeg
+      val audio = resolveAudio(ff, settings.audioMode)
+      val cam = if (camOn) findCamera(ff) else null
+      if (os == DesktopOs.WINDOWS) useDdagrab
+      Triple(ff, audio, cam)
+    }
+
+    for (n in settings.countdownSec downTo 1) {
+      if (stopRequested) { prep.cancel(); return reset() }
+      _state.update { it.copy(status = SessionStatus.COUNTDOWN, countdown = n) }
+      delay(1000)
+    }
+    if (stopRequested) { prep.cancel(); return reset() }
+    _state.update { it.copy(status = SessionStatus.STARTING, countdown = 0) }
+
+    val (ffmpeg, audio, firstCamera) = try {
+      prep.await()
     } catch (e: Throwable) {
       fail("FFmpeg could not be loaded: ${e.message}")
       return
     }
-    val audio = resolveAudio(ffmpeg, settings.audioMode)
-    if (audio.warning != null) message(audio.warning)
-    var camera = if (camOn) findCamera(ffmpeg) else null
-    if (camOn && camera == null) noCamera()
-
-    for (n in settings.countdownSec downTo 1) {
-      if (stopRequested) return reset()
-      _state.update { it.copy(status = SessionStatus.COUNTDOWN, countdown = n) }
-      delay(1000)
-    }
     if (stopRequested) return reset()
+    if (audio.warning != null) message(audio.warning)
+    var camera = firstCamera
+    if (camOn && camera == null) noCamera()
 
     val records = mode != SessionMode.LIVE
     val file = if (records) newFile() else null
@@ -718,6 +732,16 @@ class DesktopRecorderEngine(
         if (partStartedAt > 0 && _state.value.status == SessionStatus.RUNNING) {
           _state.update { it.copy(elapsedMs = elapsedNow()) }
         }
+      }
+    }
+  }
+
+  init {
+    // Unpack FFmpeg and test the Windows capture once at launch, so the first recording starts fast.
+    scope.launch(Dispatchers.IO) {
+      runCatching {
+        bin.ffmpeg
+        if (os == DesktopOs.WINDOWS) useDdagrab
       }
     }
   }

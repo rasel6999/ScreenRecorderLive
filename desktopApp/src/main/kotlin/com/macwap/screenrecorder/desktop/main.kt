@@ -3,6 +3,7 @@ package com.macwap.screenrecorder.desktop
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.res.loadImageBitmap
@@ -97,7 +98,8 @@ fun main() {
 
     Window(
       onCloseRequest = { quit() },
-      title = "Screen Recorder Live",
+      // The title shows in the taskbar, so the count and the timer can be seen there too.
+      title = windowTitle(state),
       icon = icon,
       state = mainState,
       // Steps out of the picture for a moment while a screenshot is taken.
@@ -109,6 +111,23 @@ fun main() {
     if (state.isActive && prefs.floatingControls && !hiding) {
       RecordingOverlay(engine, state, icon) { shots.capture() }
     }
+    if ((state.status == SessionStatus.COUNTDOWN || state.status == SessionStatus.STARTING) && !hiding) {
+      CountdownOverlay(state, settings.current.countdownSec, icon)
+    }
+
+    // The app steps aside when a recording starts, so it is not in the video, and comes back once
+    // the video is saved.
+    val minimizedForRecording = remember { mutableStateOf(false) }
+    LaunchedEffect(state.isActive) {
+      if (state.isActive && !mainState.isMinimized) {
+        mainState.isMinimized = true
+        minimizedForRecording.value = true
+      } else if (!state.isActive && minimizedForRecording.value) {
+        minimizedForRecording.value = false
+        mainState.isMinimized = false
+      }
+    }
+    LaunchedEffect(state.status, state.countdown, state.elapsedMs / 1000) { dockBadge(state) }
 
     selecting?.let { AreaSelector(it, shots) }
     editing?.let { ScreenshotEditor(it, shots) }
@@ -118,5 +137,35 @@ fun main() {
       shots.clearError()
       JOptionPane.showMessageDialog(null, msg, "Screenshot", JOptionPane.WARNING_MESSAGE)
     }
+  }
+}
+
+private fun windowTitle(s: com.macwap.screenrecorder.model.RecorderState): String {
+  val t = s.elapsedMs / 1000
+  val time = if (t >= 3600) "%d:%02d:%02d".format(t / 3600, (t / 60) % 60, t % 60) else "%02d:%02d".format(t / 60, t % 60)
+  return when (s.status) {
+    SessionStatus.COUNTDOWN -> "Starting in ${s.countdown}… · Screen Recorder Live"
+    SessionStatus.STARTING -> "Starting… · Screen Recorder Live"
+    SessionStatus.RUNNING -> "● ${if (s.mode == SessionMode.RECORD) "REC" else "LIVE"} $time · Screen Recorder Live"
+    SessionStatus.PAUSED -> "❚❚ Paused $time · Screen Recorder Live"
+    SessionStatus.STOPPING, SessionStatus.SAVING -> "Saving… · Screen Recorder Live"
+    else -> "Screen Recorder Live"
+  }
+}
+
+/** On a Mac the Dock icon shows the count, then REC. */
+private fun dockBadge(s: com.macwap.screenrecorder.model.RecorderState) {
+  if (DesktopPaths.os != DesktopOs.MAC) return
+  runCatching {
+    val bar = java.awt.Taskbar.getTaskbar()
+    if (!bar.isSupported(java.awt.Taskbar.Feature.ICON_BADGE_TEXT)) return
+    bar.setIconBadge(
+      when (s.status) {
+        SessionStatus.COUNTDOWN -> "${s.countdown}"
+        SessionStatus.RUNNING -> "REC"
+        SessionStatus.PAUSED -> "II"
+        else -> null
+      },
+    )
   }
 }
