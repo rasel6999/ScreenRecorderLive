@@ -92,7 +92,7 @@ fun HomeScreen(services: AppServices, modifier: Modifier = Modifier) {
     verticalArrangement = Arrangement.spacedBy(18.dp),
   ) {
     Spacer(Modifier.height(6.dp))
-    Header(state)
+    Header(state, if (caps.supportsScreenshot) ({ services.engine.takeScreenshot() }) else null)
 
     if (state.screenReady && !state.isActive) {
       GlassCard(padding = 12.dp) {
@@ -261,7 +261,7 @@ private fun summary(s: RecorderSettings): String =
 
 /** One UI style title: the app name on the left with a calm gap above it. */
 @Composable
-private fun Header(state: RecorderState) {
+private fun Header(state: RecorderState, onScreenshot: (() -> Unit)? = null) {
   Row(
     Modifier.fillMaxWidth().padding(start = 6.dp, top = 28.dp, bottom = 4.dp),
     verticalAlignment = Alignment.Bottom,
@@ -280,6 +280,16 @@ private fun Header(state: RecorderState) {
       )
     }
     if (state.isActive) StatusPill(state)
+    if (onScreenshot != null) {
+      Spacer(Modifier.width(10.dp))
+      Box(
+        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Palette.Violet.copy(alpha = 0.16f))
+          .clickable(onClick = onScreenshot),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(AppIcons.Screenshot, contentDescription = "Take a screenshot", tint = Palette.Violet, modifier = Modifier.size(24.dp))
+      }
+    }
   }
 }
 

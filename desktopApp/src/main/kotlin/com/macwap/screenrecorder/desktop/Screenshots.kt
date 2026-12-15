@@ -44,7 +44,8 @@ class ScreenshotController(private val folder: File) {
     if (_hiding.value || _selecting.value != null) return
     scope.launch {
       _hiding.value = true
-      delay(220)
+      // Long enough for the minimize animation on Windows and macOS.
+      delay(400)
       val grab = withContext(Dispatchers.IO) { runCatching { grabScreenUnderMouse() } }
       _hiding.value = false
       grab.onSuccess { _selecting.value = it }

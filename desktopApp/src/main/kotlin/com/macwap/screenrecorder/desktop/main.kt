@@ -49,7 +49,6 @@ fun main() {
     GlobalHotkeys.Binding("Start or stop recording", "control alt R") { toggleRecording() },
     GlobalHotkeys.Binding("Pause or resume", "control alt P") { togglePause() },
   )
-  engine.onScreenshot = { shots.capture() }
   engine.hotkeyHints = hotkeys.bindings.map { it.action to hotkeys.label(it.stroke) }
 
   application {
@@ -61,6 +60,11 @@ fun main() {
     val editing by shots.editing.collectAsState()
     val shotError by shots.error.collectAsState()
     val mainState = rememberWindowState(width = 480.dp, height = 860.dp)
+    // The screenshot button inside the app minimizes the app first, so it is not in the picture.
+    engine.onScreenshot = {
+      mainState.isMinimized = true
+      shots.capture()
+    }
 
     fun quit() {
       engine.stopBlocking()
