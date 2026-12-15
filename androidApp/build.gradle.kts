@@ -14,8 +14,8 @@ android {
     applicationId = "com.macwap.screenrecorder"
     minSdk = libs.versions.android.minSdk.get().toInt()
     targetSdk = libs.versions.android.targetSdk.get().toInt()
-    versionCode = 10
-    versionName = "1.6.1"
+    versionCode = 11
+    versionName = "1.6.2"
   }
   buildFeatures {
     buildConfig = true
