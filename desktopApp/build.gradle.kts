@@ -42,6 +42,14 @@ compose.desktop {
   application {
     mainClass = "com.macwap.screenrecorder.desktop.MainKt"
 
+    // Release builds (packageRelease*) shrink the app's Java code with ProGuard.
+    buildTypes.release.proguard {
+      version.set("7.10.0")
+      isEnabled.set(true)
+      obfuscate.set(false)
+      configurationFiles.from(project.file("proguard-rules.pro"))
+    }
+
     nativeDistributions {
       targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
       packageName = "ScreenRecorderLive"
@@ -50,7 +58,11 @@ compose.desktop {
       packageVersion = System.getenv("APP_VERSION") ?: "1.6.0"
       description = "Screen recorder with live streaming to YouTube and Facebook"
       vendor = "macwap"
-      includeAllModules = true
+      // Only the Java modules the app uses, instead of the whole JDK.
+      modules(
+        "java.instrument", "java.management", "java.prefs", "java.naming", "java.logging",
+        "jdk.unsupported", "jdk.crypto.ec", "jdk.accessibility",
+      )
 
       windows {
         iconFile.set(project.file("icons/icon.ico"))

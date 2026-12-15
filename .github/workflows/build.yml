@@ -78,7 +78,7 @@ jobs:
         env:
           # A new version for every build, so the Windows installer upgrades the installed app.
           APP_VERSION: 1.6.${{ github.run_number }}
-        run: ./gradlew :desktopApp:packageDistributionForCurrentOS --stacktrace
+        run: ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS --stacktrace
 
       # Fixed file names, so the website can always link to the latest one.
       - name: Rename installers
@@ -95,9 +95,9 @@ jobs:
         with:
           name: ScreenRecorderLive-${{ runner.os }}
           path: |
-            desktopApp/build/compose/binaries/main/msi/*.msi
-            desktopApp/build/compose/binaries/main/dmg/*.dmg
-            desktopApp/build/compose/binaries/main/deb/*.deb
+            desktopApp/build/compose/binaries/main-release/msi/*.msi
+            desktopApp/build/compose/binaries/main-release/dmg/*.dmg
+            desktopApp/build/compose/binaries/main-release/deb/*.deb
 
       - name: Publish installer in the release
         if: github.event_name != 'pull_request'
@@ -109,6 +109,6 @@ jobs:
           prerelease: false
           make_latest: true
           files: |
-            desktopApp/build/compose/binaries/main/msi/*.msi
-            desktopApp/build/compose/binaries/main/dmg/*.dmg
-            desktopApp/build/compose/binaries/main/deb/*.deb
+            desktopApp/build/compose/binaries/main-release/msi/*.msi
+            desktopApp/build/compose/binaries/main-release/dmg/*.dmg
+            desktopApp/build/compose/binaries/main-release/deb/*.deb
