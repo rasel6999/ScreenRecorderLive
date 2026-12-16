@@ -121,6 +121,7 @@ function topbar(c) {
     <button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button><button type="button" data-set-theme="auto">Auto</button>
   </div></div>
   <a class="btn primary block" href="${esc(c.playUrl)}" rel="noopener">${PLAY_ICON}Get it on Google Play</a>
+  <a class="btn ghost nm block" href="${MS_STORE}" rel="noopener">${MS_ICON}Get it from Microsoft Store</a>
 </aside>`;
 }
 
@@ -202,6 +203,7 @@ ${topbar(c)}
       <p class="lead">Screen Recorder Live captures crisp video with clear sound, streams to YouTube and Facebook, and puts your face in the frame. Made for Android, built to feel at home on it.</p>
       <div class="cta">
         <a class="btn play" href="${esc(c.playUrl)}" rel="noopener">${PLAY_ICON}<span><small>GET IT ON</small>Google Play</span></a>
+        <a class="btn play" href="${MS_STORE}" rel="noopener">${MS_ICON}<span><small>GET IT FROM</small>Microsoft Store</span></a>
         <a class="btn ghost nm" href="#features">See features</a>
       </div>
       <ul class="stats">
@@ -266,8 +268,8 @@ ${topbar(c)}
     <div class="cta-band nm reveal">
       <img src="/icon.svg" alt="" width="72" height="72">
       <h2>Start recording today</h2>
-      <p class="dim">Free on Google Play. Takes a few seconds to set up.</p>
-      <a class="btn play" href="${esc(c.playUrl)}" rel="noopener">${PLAY_ICON}<span><small>GET IT ON</small>Google Play</span></a>
+      <p class="dim">Free on Google Play and the Microsoft Store. Takes a few seconds to set up.</p>
+      <div class="stores"><a class="btn play" href="${esc(c.playUrl)}" rel="noopener">${PLAY_ICON}<span><small>GET IT ON</small>Google Play</span></a><a class="btn play" href="${MS_STORE}" rel="noopener">${MS_ICON}<span><small>GET IT FROM</small>Microsoft Store</span></a></div>
     </div>
   </section>
 </main>
@@ -606,7 +608,7 @@ main,.footer{position:relative;z-index:1}
 .qa p{color:var(--dim);padding:0 0 22px}
 .cta-band{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:56px 24px;border-radius:30px}
 .cta-band img{border-radius:20px;box-shadow:0 14px 30px rgba(240,69,59,.35);margin-bottom:6px}
-.cta-band .btn{margin-top:10px}
+.cta-band .stores{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:10px}
 .footer{padding:56px 0 40px}
 .footer-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border-top:1px solid var(--line);padding-top:28px}
 .footer nav{display:flex;gap:22px;font-weight:600;color:var(--dim)}
