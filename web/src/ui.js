@@ -44,12 +44,14 @@ const I = {
 // Desktop installers are built by GitHub Actions and attached to the latest release.
 const REPO = "https://github.com/rasel6999/ScreenRecorderLive";
 const DL = `${REPO}/releases/latest/download`;
+const MS_STORE = "https://apps.microsoft.com/detail/9P1N6TBH7T6D";
 
 function icon(name, size = 22, cls = "") {
   return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[name]}</svg>`;
 }
 
 const PLAY_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M4.2 2.6 13.6 12l-9.4 9.4a1.6 1.6 0 0 1-.7-1.3V3.9c0-.5.3-1 .7-1.3z"/><path fill="#FBBC04" d="m16.8 8.8-3.2 3.2 3.2 3.2 3.6-2a1.4 1.4 0 0 0 0-2.4z"/><path fill="#4285F4" d="M4.2 2.6c.4-.3 1-.3 1.5 0l11.1 6.2-3.2 3.2z"/><path fill="#EA4335" d="M13.6 12l3.2 3.2-11.1 6.2c-.5.3-1.1.3-1.5 0z"/></svg>`;
+const MS_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#F25022" d="M2 2h9.5v9.5H2z"/><path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00A4EF" d="M2 12.5h9.5V22H2z"/><path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z"/></svg>`;
 
 export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B5B"/><stop offset="1" stop-color="#EA3A32"/></linearGradient><clipPath id="c"><rect x="18" y="18" width="72" height="72" rx="22"/></clipPath></defs><style>.cam{animation:lift 3.4s ease-in-out infinite}.lens{transform-origin:47.5px 54px;animation:rec 1.8s ease-in-out infinite}@keyframes lift{0%,60%,100%{transform:none}28%{transform:translateY(-1.6px)}}@keyframes rec{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.68);opacity:.75}}@media (prefers-reduced-motion:reduce){.cam,.lens{animation:none}}</style><g clip-path="url(#c)"><rect width="108" height="108" fill="url(#g)"/><g transform="translate(54 54) scale(0.86) translate(-54 -54)"><g class="cam"><path fill="#fff" d="M39,40H56a8,8 0,0 1,8,8V60a8,8 0,0 1,-8,8H39a8,8 0,0 1,-8,-8V48a8,8 0,0 1,8,-8z"/><path fill="#fff" d="M66,50.6L74.4,45.2Q77.5,43.4 77.5,47V61Q77.5,64.6 74.4,62.8L66,57.4Z"/><circle class="lens" cx="47.5" cy="54" r="5.5" fill="#F0453B"/></g></g></g></svg>`;
 
@@ -248,7 +250,7 @@ ${topbar(c)}
     <div class="head reveal"><span class="eyebrow">Download</span><h2>Get it on every device</h2><p class="dim">Free on Android, Windows, macOS and Linux. Installing a new version updates the old one.</p></div>
     <div class="grid dl-grid">
       <a class="card dl nm reveal" href="${esc(c.playUrl)}" rel="noopener"><span class="ic-badge nm-in">${icon("android", 26)}</span><h3>Android</h3><p>Android 10 and newer</p><span class="dl-btn">${PLAY_ICON}Google Play</span></a>
-      <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-windows.msi" rel="noopener"><span class="ic-badge nm-in">${icon("windows", 26)}</span><h3>Windows</h3><p>Windows 10 and 11, 64-bit</p><span class="dl-btn">${icon("download", 18)}Download .msi</span></a>
+      <div class="card dl nm reveal"><span class="ic-badge nm-in">${icon("windows", 26)}</span><h3>Windows</h3><p>Windows 10 and 11, 64-bit</p><a class="dl-btn" href="${MS_STORE}" rel="noopener">${MS_ICON}Get it from Microsoft Store</a><a class="dl-alt" href="${DL}/ScreenRecorderLive-windows.msi" rel="noopener">or download the .msi installer</a></div>
       <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-mac.dmg" rel="noopener"><span class="ic-badge nm-in">${icon("apple", 26)}</span><h3>macOS</h3><p>Apple silicon (M1 and newer)</p><span class="dl-btn">${icon("download", 18)}Download .dmg</span></a>
       <a class="card dl nm reveal" href="${DL}/ScreenRecorderLive-linux-amd64.deb" rel="noopener"><span class="ic-badge nm-in">${icon("linux", 26)}</span><h3>Linux</h3><p>Ubuntu and Debian, 64-bit</p><span class="dl-btn">${icon("download", 18)}Download .deb</span></a>
     </div>
@@ -574,6 +576,8 @@ main,.footer{position:relative;z-index:1}
 .dl{display:flex;flex-direction:column;align-items:flex-start;text-decoration:none;color:inherit}
 .dl p{margin-bottom:18px}
 .dl-btn{margin-top:auto;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--accent)}
+.dl-alt{margin-top:8px;font-size:13px;color:var(--dim);text-decoration:underline}
+.dl-alt:hover{color:var(--accent)}
 .dl-note{text-align:center;margin-top:26px;font-size:14px}
 .dl-note a{color:var(--accent)}
 .split{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;padding:44px;align-items:center;border-radius:30px}
